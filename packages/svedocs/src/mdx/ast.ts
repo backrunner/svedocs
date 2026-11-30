@@ -10,19 +10,19 @@ import { stripHtml } from '../core/utils.js';
 export interface MarkdownNode {
   type: string;
   value?: string;
-  alt?: string;
+  alt?: string | null | undefined;
   url?: string;
   identifier?: string;
-  label?: string;
+  label?: string | null | undefined;
   children?: MarkdownNode[];
   depth?: number;
   position?: {
     start?: {
       line?: number;
-      offset?: number;
+      offset?: number | undefined;
     };
-    end?: { offset?: number };
-  };
+    end?: { offset?: number | undefined };
+  } | undefined;
 }
 
 export interface MarkdownSection {
@@ -32,12 +32,10 @@ export interface MarkdownSection {
   content: string;
 }
 
-export function parseMarkdownAst(markdown: string): MarkdownNode {
-  return unified()
-    .use(remarkParse)
-    .use(remarkGfm)
-    .use(remarkMath)
-    .parse(markdown) as MarkdownNode;
+const markdownParser = unified().use(remarkParse).use(remarkGfm).use(remarkMath).freeze();
+
+export function parseMarkdownAst(markdown: string): ReturnType<typeof markdownParser.parse> {
+  return markdownParser.parse(markdown);
 }
 
 /** Strip only a leading title node, never heading-like text inside code. */

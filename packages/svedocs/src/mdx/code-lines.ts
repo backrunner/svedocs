@@ -1,6 +1,7 @@
 import type { SvedocsCodeBlock } from '../core/types.js';
+import { escapeAttribute } from './utils.js';
 
-export function decorateCodeLines(html: string, block: SvedocsCodeBlock, showLineNumbers: boolean): string {
+export function decorateCodeLines(html: string, block: SvedocsCodeBlock, showLineNumbers: boolean, lineStyles: readonly string[] = []): string {
   return html.replace(/<code([^>]*)>([\s\S]*?)<\/code>/, (_match, attrs: string, code: string) => {
     const lines = readShikiLines(code);
     if (lines.length === 0) return `<code${attrs}>${code}</code>`;
@@ -26,7 +27,9 @@ export function decorateCodeLines(html: string, block: SvedocsCodeBlock, showLin
         ? `<span class="sd-line-no" aria-hidden="true">${lineNoText}</span>`
         : '';
       const contentAttrs = content.length === 0 ? ' data-empty="true"' : '';
-      return `<span class="${classes.join(' ')}" data-line="${line}"${attributes}${diffRow ? ` data-diff-kind="${diffRow.kind}"` : ''}>${lineNo}<span class="sd-line-content"${contentAttrs}>${content}</span></span>`;
+      const style = lineStyles[index];
+      const color = style ? ` style="${escapeAttribute(style)}"` : '';
+      return `<span class="${classes.join(' ')}" data-line="${line}"${attributes}${diffRow ? ` data-diff-kind="${diffRow.kind}"` : ''}>${lineNo}<span class="sd-line-content"${contentAttrs}${color}>${content}</span></span>`;
     }).join('');
     // Keep a line-based placeholder for offscreen examples in the default theme.
     const size = /\sstyle=/.test(attrs) ? '' : ` style="--sd-code-lines:${lines.length}"`;

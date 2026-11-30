@@ -1,6 +1,7 @@
 import { decorateCodeLines } from './code-lines.js';
 import { createCodeBlock } from './code-block.js';
 import { visit } from 'unist-util-visit';
+import { compactTokenStyles } from './code-token-styles.js';
 import type { SvedocsCodeBlock, SvedocsMessages } from '../core/types.js';
 import { renderSplitDiffHtml } from './diff.js';
 import {
@@ -40,6 +41,7 @@ interface CodeOptions {
   theme?: string;
   themes?: { light?: string; dark?: string };
   transformers?: unknown[];
+  preserveTokenMarkup?: boolean;
   lineNumbers?: boolean;
   wrap?: boolean;
   copyButton?: boolean;
@@ -79,8 +81,10 @@ export function remarkSvedocsCodeBlocks(options: CodeOptions = {}) {
       const useDualTheme = Boolean(themes?.light && themes?.dark);
       const renderLineNumbers = showLineNumbers && !block.noLineNumbers;
       const wrapLines = typeof block.wrap === 'boolean' ? block.wrap : globalWrap;
+      const lineStyles: string[] = [];
       const transformers = [
         ...(options.transformers ?? []),
+        ...(useDualTheme && !options.transformers?.length && !options.preserveTokenMarkup ? [compactTokenStyles(lineStyles)] : []),
         forceShikiTextColorTransformer
       ];
       transforms.push(
@@ -100,12 +104,14 @@ export function remarkSvedocsCodeBlocks(options: CodeOptions = {}) {
           } as never);
         })
         .catch(() => {
+          lineStyles.length = 0;
           // Unknown grammars and unavailable themes still get the same accessible controls.
           const lines = (node.value as string).split('\n').map((line) => `<span class="line">${escapeHtml(line)}</span>`);
           return `<pre><code>${lines.join('\n')}</code></pre>`;
         })
         .then((html) => {
           parent.children[childIndex] = htmlNode(decorateHighlightedCode(html, block, {
+            lineStyles,
             showLineNumbers: renderLineNumbers,
             wrap: wrapLines,
             copyButton: options.copyButton !== false,
@@ -145,10 +151,10 @@ function protectShikiTextColor(properties: Record<string, unknown> | undefined):
     .join(';');
 }
 
-function decorateHighlightedCode(html: string, block: SvedocsCodeBlock, options: { showLineNumbers: boolean; wrap: boolean; copyButton?: boolean; messages?: SvedocsMarkdownMessages | undefined }): string {
+function decorateHighlightedCode(html: string, block: SvedocsCodeBlock, options: { showLineNumbers: boolean; lineStyles: string[]; wrap: boolean; copyButton?: boolean; messages?: SvedocsMarkdownMessages | undefined }): string {
   const showLineNumbers = options.showLineNumbers;
   const wrap = options.wrap;
-  const withDecoratedLines = decorateCodeLines(html, block, showLineNumbers);
+  const withDecoratedLines = decorateCodeLines(html, block, showLineNumbers, options.lineStyles);
   const header = renderCodeHeader(block, { copyButton: options.copyButton !== false, messages: options.messages });
   return withDecoratedLines.replace(
     /<pre([^>]*)>/,

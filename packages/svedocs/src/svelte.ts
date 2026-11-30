@@ -62,6 +62,7 @@ export function createSvedocsMdsvexOptions(
         theme: svedocsOptions.codeTheme,
         themes: svedocsOptions.codeThemes,
         transformers: svedocsOptions.shikiTransformers,
+        preserveTokenMarkup: Boolean(options.remarkPlugins?.length || options.rehypePlugins?.length),
         lineNumbers: svedocsOptions.codeLineNumbers,
         wrap: svedocsOptions.codeWrap,
         ...(typeof svedocsOptions.codeCopyButton === 'boolean' ? { copyButton: svedocsOptions.codeCopyButton } : {})

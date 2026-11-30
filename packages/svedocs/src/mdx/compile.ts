@@ -8,7 +8,7 @@ import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
 import type { SvedocsCodeBlock, SvedocsHeading } from '../core/types.js';
-import { outlineFromAst, plainTextFromAst, parseMarkdownAst, type MarkdownNode } from './ast.js';
+import { outlineFromAst, plainTextFromAst, parseMarkdownAst } from './ast.js';
 import { rehypeCodeBlocks, remarkSvedocsCodeBlocks, type SvedocsMarkdownMessages } from './code.js';
 import { createDiffRows, createDiffSplitRows } from './diff.js';
 import { rehypeSvedocsHeadingAnchors } from './headings.js';
@@ -46,9 +46,10 @@ export async function compileMarkdown(
 }
 
 /** Analysis stays separate from the mutable rendering plugin tree. */
-export async function compileMarkdownWithAst(markdown: string, options: CompileMarkdownOptions, analysis: MarkdownNode): Promise<CompiledMarkdown> {
+export async function compileMarkdownWithAst(markdown: string, options: CompileMarkdownOptions, analysis: ReturnType<typeof parseMarkdownAst>): Promise<CompiledMarkdown> {
   const extracted = outlineFromAst(analysis);
   const codeBlocks: SvedocsCodeBlock[] = [];
+  const hasMarkdownPlugins = Boolean(options.remarkPlugins?.length || options.rehypePlugins?.length);
   const processor = unified()
     .use(remarkParse)
     .use(remarkGfm)
@@ -58,11 +59,12 @@ export async function compileMarkdownWithAst(markdown: string, options: CompileM
     processor.use(plugin as never);
   }
 
-  processor
+  const htmlProcessor = processor
     .use(
       remarkSvedocsCodeBlocks,
       {
         onBlock: (block: SvedocsCodeBlock) => { codeBlocks.push(block); },
+        preserveTokenMarkup: hasMarkdownPlugins,
         ...(options.codeTheme ? { theme: options.codeTheme } : {}),
         ...(options.codeThemes ? { themes: options.codeThemes } : {}),
         ...(options.shikiTransformers ? { transformers: options.shikiTransformers } : {}),
@@ -82,20 +84,23 @@ export async function compileMarkdownWithAst(markdown: string, options: CompileM
     .use(rehypeSvedocsLinks, options.resolveHref ? { resolveHref: options.resolveHref } : {});
 
   for (const plugin of options.rehypePlugins ?? []) {
-    processor.use(plugin as never);
+    htmlProcessor.use(plugin as never);
   }
 
-  processor.use(rehypeCodeBlocks);
+  htmlProcessor.use(rehypeCodeBlocks);
   if (options.imageOptimization) {
-    processor.use(rehypeSvedocsImages, options.imageOptimization);
+    htmlProcessor.use(rehypeSvedocsImages, options.imageOptimization);
   }
 
-  const file = await processor
-    .use(rehypeStringify, { allowDangerousHtml: true })
-    .process(markdown);
+  const renderer = htmlProcessor.use(rehypeStringify, { allowDangerousHtml: true });
+  // Plugins can install their own parser extensions or compiler. The default
+  // pipeline can start from the existing GFM/math tree and skip tokenization.
+  const html = hasMarkdownPlugins
+    ? String(await renderer.process(markdown))
+    : renderer.stringify(await renderer.run(structuredClone(analysis), markdown));
 
   return {
-    html: String(file),
+    html,
     plainText: plainTextFromAst(analysis),
     headings: extracted.headings,
     codeBlocks,
