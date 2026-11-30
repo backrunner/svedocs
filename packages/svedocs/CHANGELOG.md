@@ -1,5 +1,20 @@
 # svedocs
 
+## 0.4.0
+
+### Minor Changes
+
+- bae4cf4: Fade in the incoming page after client-side navigation and restore the reading position immediately. Set `theme.pageTransition` to `false` to disable the fade. The default theme honors reduced-motion preferences and preserves same-page anchor scrolling.
+
+  Preload the next document when its footer link enters the viewport on sites using hover preloading. Respect Data Saver and tap-only preload settings.
+
+### Patch Changes
+
+- d801af2: Reuse the parsed Markdown tree during compilation and reduce the markup needed for highlighted code. Preserve token elements for custom remark, rehype and Shiki plugins. Keep code copy controls and formatting available when a fenced block uses an unknown language.
+
+  Reduce per-page JavaScript payloads and the layout work needed to display a new document.
+- 246bc29: Update sharp to 0.35.6. Refresh the bundled starters to use SvelteKit 3.4.1, Svelte 5.59.2, Vite 8.4.0 and Wrangler 4.169.1. Update the CLI to use cross-spawn 8.
+
 ## 0.3.0
 
 ### Minor Changes

@@ -1,5 +1,15 @@
 # svedocs-cli
 
+## 0.4.0
+
+### Patch Changes
+
+- 246bc29: Update sharp to 0.35.6. Refresh the bundled starters to use SvelteKit 3.4.1, Svelte 5.59.2, Vite 8.4.0 and Wrangler 4.169.1. Update the CLI to use cross-spawn 8.
+- Updated dependencies [d801af2]
+- Updated dependencies [246bc29]
+- Updated dependencies [bae4cf4]
+  - svedocs@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes

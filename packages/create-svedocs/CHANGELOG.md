@@ -1,5 +1,12 @@
 # create-svedocs
 
+## 0.4.0
+
+### Patch Changes
+
+- Updated dependencies [246bc29]
+  - svedocs-cli@0.4.0
+
 ## 0.3.0
 
 ### Minor Changes
