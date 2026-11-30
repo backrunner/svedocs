@@ -1,0 +1,175 @@
+{
+  "date": "2026-11-30",
+  "reference": "f139991",
+  "candidate": "working tree, same site content as reference",
+  "platform": "Apple M5 Max / macOS arm64 27.2.1",
+  "browser": "Chromium 159.0.8154.6",
+  "node": "v26.12.1",
+  "metrics": {
+    "layoutMs": "Captured link click to destination route marker and synchronous prose layout read.",
+    "headingFrameMs": "Captured link click to first requestAnimationFrame with the full destination heading in the viewport."
+  },
+  "setup": {
+    "buildOrder": [0, 1, 1, 0, 1, 0, 0, 1],
+    "warmSidebar": "1280x800, reduced motion, alternating programmatic clicks, four warm-up navigations per context, twenty retained.",
+    "coldFooterTap": "390x844, touch context per sample, normal motion, 75 ms additional delay per new JS request after hydration, 300 ms dwell after revealing Next."
+  },
+  "navigation": [
+    {
+      "scenario": "cold-footer-tap",
+      "destination": "/docs/configuration/theme",
+      "baseline": {
+        "n": 12,
+        "summaryMs": {
+          "layoutMs": {
+            "p50": 102.35,
+            "p95": 105.8
+          },
+          "headingFrameMs": {
+            "p50": 1297.8,
+            "p95": 1314.3
+          }
+        },
+        "samplesMs": {
+          "layoutMs": [102.3, 103.4, 101.8, 101.8, 105.8, 101.4, 103.5, 101.9, 104.1, 86.5, 102.4, 103.8],
+          "headingFrameMs": [1297.4, 1314.2, 1297.6, 1299, 1298, 1296.6, 1299.6, 1297.8, 1297.6, 1296.9, 1297.8, 1314.3]
+        }
+      },
+      "candidate": {
+        "n": 12,
+        "summaryMs": {
+          "layoutMs": {
+            "p50": 22.85,
+            "p95": 23.7
+          },
+          "headingFrameMs": {
+            "p50": 32.8,
+            "p95": 34.1
+          }
+        },
+        "samplesMs": {
+          "layoutMs": [23, 23.7, 23.1, 22.2, 23.4, 22.8, 22.6, 22.9, 23, 21.3, 21.1, 22.8],
+          "headingFrameMs": [31.8, 33.8, 33.2, 32.7, 33.5, 31.5, 32.9, 32.2, 34.1, 31.4, 32.3, 33.5]
+        }
+      }
+    },
+    {
+      "scenario": "warm-sidebar",
+      "destination": "/docs/configuration",
+      "baseline": {
+        "n": 40,
+        "summaryMs": {
+          "layoutMs": {
+            "p50": 6.0,
+            "p95": 6.4
+          },
+          "headingFrameMs": {
+            "p50": 6.6,
+            "p95": 20.0
+          }
+        },
+        "samplesMs": {
+          "layoutMs": [6.3, 6.2, 6.1, 6, 6, 6, 5.7, 6, 5.7, 5.7, 6.4, 6.2, 6.4, 6.2, 6, 5.9, 5.9, 6, 5.7, 5.7, 6.2, 6.3, 6.2, 6, 5.9, 6.2, 5.8, 6.5, 5.6, 5.6, 6.2, 6.1, 6.2, 6.1, 5.9, 6.1, 5.9, 5.9, 5.3, 5.8],
+          "headingFrameMs": [6.8, 19.8, 6.7, 6.5, 6.5, 6.6, 6.1, 6.6, 21.1, 19.9, 7.1, 20, 20.4, 6.8, 6.4, 6.4, 18.3, 6.6, 6.2, 6.2, 20, 6.9, 6.8, 6.5, 6.6, 6.6, 6.5, 19.9, 6.2, 6.1, 6.8, 6.7, 6.8, 18.1, 6.4, 6.6, 6.4, 6.6, 6, 6.3]
+        }
+      },
+      "candidate": {
+        "n": 40,
+        "summaryMs": {
+          "layoutMs": {
+            "p50": 5.8,
+            "p95": 6.1
+          },
+          "headingFrameMs": {
+            "p50": 6.5,
+            "p95": 20.4
+          }
+        },
+        "samplesMs": {
+          "layoutMs": [6, 5.8, 6, 5.9, 5.8, 6.1, 5.6, 5.7, 5.7, 5.6, 6, 5.8, 6, 5.9, 5.7, 5.7, 5.5, 5.7, 5.7, 5.6, 6, 6, 6.1, 6.1, 5.8, 5.8, 5.7, 5.7, 5.7, 5.9, 5.9, 5.9, 6, 5.9, 5.7, 5.8, 5.7, 5.7, 5.5, 5.8],
+          "headingFrameMs": [6.5, 6.4, 6.6, 6.5, 19.4, 6.7, 6.3, 6.3, 6.4, 21.2, 6.6, 6.6, 6.5, 18.1, 21.2, 6.2, 6.1, 20.4, 19.8, 20.3, 6.5, 6.5, 6.6, 6.8, 6.3, 19.8, 6.2, 6.3, 6.1, 17.7, 19.9, 6.5, 6.6, 6.4, 6.3, 6.4, 6.3, 6.3, 19.7, 6.4]
+        }
+      }
+    },
+    {
+      "scenario": "warm-sidebar",
+      "destination": "/docs/configuration/theme",
+      "baseline": {
+        "n": 40,
+        "summaryMs": {
+          "layoutMs": {
+            "p50": 7.2,
+            "p95": 23.4
+          },
+          "headingFrameMs": {
+            "p50": 18.05,
+            "p95": 33.4
+          }
+        },
+        "samplesMs": {
+          "layoutMs": [7.1, 9.6, 23.4, 6.8, 22.1, 7.1, 22, 21.5, 8, 9.2, 7.2, 8.2, 10.4, 6.7, 6.9, 6.8, 9, 6.5, 6.5, 9.1, 8.3, 7.9, 7, 7, 24.2, 6.8, 6.7, 7.9, 24.8, 6.7, 6.8, 7.2, 6.9, 10.1, 6.8, 6.9, 6.8, 7.2, 8.5, 6.3],
+          "headingFrameMs": [13.3, 19.5, 33.4, 15, 31.5, 17.8, 30.8, 32.2, 20.1, 20, 17.3, 17.8, 20.5, 18.5, 15.8, 16.2, 19.8, 18.1, 16, 19.4, 18.9, 18.8, 17.4, 16.4, 35.2, 14.6, 17, 18.2, 35.3, 18.6, 16.3, 17.6, 17.4, 21.3, 15.4, 17.5, 14.8, 18, 20, 17.1]
+        }
+      },
+      "candidate": {
+        "n": 40,
+        "summaryMs": {
+          "layoutMs": {
+            "p50": 6.75,
+            "p95": 24.9
+          },
+          "headingFrameMs": {
+            "p50": 17.75,
+            "p95": 35.1
+          }
+        },
+        "samplesMs": {
+          "layoutMs": [6.8, 6.8, 24.9, 6.6, 8.4, 6.6, 25, 6.5, 7.5, 7.7, 6.5, 25.6, 6.5, 11.1, 8.3, 6.6, 6.6, 9, 7.4, 9, 6.7, 6.7, 6.6, 6.4, 8.2, 9.5, 6.6, 6.5, 6.5, 9.4, 7.8, 6.9, 6.5, 6.5, 6.5, 6.6, 8.7, 6.6, 7.7, 6.1],
+          "headingFrameMs": [15.8, 16.3, 35.4, 14, 18.8, 17.8, 35.1, 16.1, 18.3, 19.9, 17.3, 35.7, 16.5, 21.8, 20.4, 16.9, 15.6, 20.5, 18.2, 20.4, 17.7, 17.3, 16, 18.2, 20.2, 19.3, 16.6, 16.7, 17.4, 20.4, 19.9, 14.3, 17.4, 15.5, 18.5, 14.8, 20.3, 17.7, 18.1, 16.6]
+        }
+      }
+    }
+  ],
+  "pageModules": {
+    "moduleCount": 46,
+    "baseline": {
+      "bytes": 2442821,
+      "gzipBytes": 353792,
+      "brotliBytes": 291655
+    },
+    "candidate": {
+      "bytes": 2282203,
+      "gzipBytes": 349730,
+      "brotliBytes": 291637
+    }
+  },
+  "contentLoad": {
+    "pages": 46,
+    "searchRecords": 384,
+    "metadataMatched": true,
+    "images": false,
+    "externalLinkChecks": false,
+    "baselineMs": [580.6, 574.4, 577, 567.6, 566, 566.4, 581.8, 565.4],
+    "candidateMs": [499.7, 498.7, 507.2, 500.7, 498.8, 505.4, 510, 497.3]
+  },
+  "markdownParity": {
+    "documents": 38,
+    "highlightedBlocks": 280,
+    "highlightedLines": 2654,
+    "proseElements": {
+      "baseline": 28675,
+      "candidate": 24281
+    },
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "matched": [
+      "text",
+      "anchors",
+      "code colors & fonts",
+      "code heights",
+      "copy source"
+    ]
+  }
+}

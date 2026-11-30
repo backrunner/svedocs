@@ -17,4 +17,5 @@ test-results/
 !.dev.vars.example
 *.tsbuildinfo
 output/
-artifacts/
+**/artifacts/*
+!/artifacts/page-navigation.json
