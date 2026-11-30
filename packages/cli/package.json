@@ -43,7 +43,7 @@
   },
   "dependencies": {
     "commander": "15.1.0",
-    "cross-spawn": "7.0.6",
+    "cross-spawn": "8.0.0",
     "svedocs": "workspace:*"
   },
   "engines": {

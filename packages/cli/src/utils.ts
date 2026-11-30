@@ -1,4 +1,4 @@
-import spawn from 'cross-spawn';
+import { spawn } from 'cross-spawn';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
