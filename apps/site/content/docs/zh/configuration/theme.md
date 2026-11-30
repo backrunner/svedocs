@@ -2,7 +2,7 @@
 title: 主题
 description: 自定义 Tailwind CSS v4 默认主题、颜色变量、明暗模式、导航和首页布局。
 order: 2
-updatedTime: 2026-10-05
+updatedTime: 2026-11-30
 ---
 
 # 主题
@@ -32,6 +32,12 @@ export default defineConfig({
   theme: { readingStyle: 'plain' }
 });
 ```
+
+## 页面过渡
+
+客户端切换页面后，`RootLayout` 会让新页面的 `#content` 在 140 毫秒内淡入。首次打开页面时直接显示正文，开启系统“减少动态效果”的访客每次跳转也都会直接看到正文。将 `theme.pageTransition` 设为 `false` 可为所有访客关闭淡入。使用 `RootLayout` 的自定义布局可以把 `<main id="content">` 作为过渡目标。
+
+跨页链接和浏览器前进、后退会立即恢复阅读位置，同一页的标题链接保留原有的锚点滚动。站点使用 SvelteKit 的悬停预加载时，默认文章布局会在页底“下一页”链接进入视口时预加载对应文档。开启省流模式或配置为仅在点按时预加载，就会跳过这次提前请求。
 
 ## 在自定义布局中使用优化图片
 

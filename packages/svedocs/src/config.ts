@@ -164,6 +164,8 @@ export interface SvedocsConfig {
   theme?: {
     defaultMode?: 'light' | 'dark' | 'system';
     readingStyle?: 'decorated' | 'plain';
+    /** Fade in the main content after a client-side page change. Defaults to true. */
+    pageTransition?: boolean;
     palette?: SvedocsThemePalette;
     fonts?: SvedocsThemeFonts;
     radius?: string;
@@ -328,6 +330,7 @@ export const svedocsConfigSchema = z.object({
     .object({
       defaultMode: z.enum(['light', 'dark', 'system']).optional(),
       readingStyle: z.enum(['decorated', 'plain']).optional(),
+      pageTransition: z.boolean().optional(),
       palette: z
         .object({
           accent: z.string().optional(),

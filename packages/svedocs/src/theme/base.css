@@ -40,6 +40,10 @@ body {
   color: var(--sd-ink);
 }
 
+html.sd-restoring-scroll {
+  scroll-behavior: auto;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }

@@ -6,6 +6,7 @@ describe('theme styles', () => {
     const styles = await readStyles(new URL(`../src/theme/${file}`, import.meta.url));
 
     expect(styles).toMatch(/html\s*\{[^}]*scroll-behavior:\s*smooth;/s);
+    expect(styles).toMatch(/html\.sd-restoring-scroll\s*\{\s*scroll-behavior:\s*auto;/);
     expect(styles).toMatch(
       /@media \(prefers-reduced-motion: reduce\)\s*\{[\s\S]*?scroll-behavior:\s*auto !important;/
     );

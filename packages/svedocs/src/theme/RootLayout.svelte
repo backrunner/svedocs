@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { usePageNavigation } from './page-navigation.js';
   import { withThemeSlots } from './slots.js';
   import { mountScrollbarVisibility } from './controllers/scrollbars.js';
   import { onDestroy, onMount } from 'svelte';
@@ -62,6 +63,8 @@
   $: SeoComponent = themeComponents.Seo ?? Seo;
   $: Layout = withThemeSlots(themeComponents.Layout ?? LayoutShell);
 
+  usePageNavigation(() => config.theme.pageTransition !== false);
+
   onMount(() => {
     mounted = true;
     unsubscribeMobileMenu = mobileNav.open.subscribe((value) => (mobileMenuOpen = value));
@@ -82,9 +85,11 @@
   }
 
   function markHydratedRoute() {
-    document.documentElement.dataset.svedocsRoute = page?.routePath ?? '';
-    document.documentElement.lang = resolvedContext.languageTag;
-    document.documentElement.dir = resolvedContext.locale?.dir ?? 'ltr';
+    const root = document.documentElement;
+    const dir = resolvedContext.locale?.dir ?? 'ltr';
+    root.dataset.svedocsRoute = page?.routePath ?? '';
+    if (root.lang !== resolvedContext.languageTag) root.lang = resolvedContext.languageTag;
+    if (root.dir !== dir) root.dir = dir;
   }
 
   function cleanupSubscriptions() {

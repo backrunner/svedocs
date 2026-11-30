@@ -62,6 +62,10 @@ body {
   scrollbar-color: transparent transparent;
 }
 
+html.sd-restoring-scroll {
+  scroll-behavior: auto;
+}
+
 :is(
   html,
   body,

@@ -360,6 +360,7 @@ export interface SvedocsResolvedConfig {
   };
   theme: {
     readingStyle: 'decorated' | 'plain';
+    pageTransition: boolean;
     defaultMode: 'light' | 'dark' | 'system';
     palette: {
       accent: string;

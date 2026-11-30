@@ -3,6 +3,7 @@
   import type { Component } from 'svelte';
   import type { SvedocsMessageKey, SvedocsPage, SvedocsResolvedConfig, SvedocsSearchRecord, SvedocsTreeItem } from '../core/types.js';
   import { createThemeContext, resolveLocalizedHref, resolveLocalizedText } from './headless.js';
+  import Prose from './Prose.svelte';
   import SafeRenderError from './SafeRenderError.svelte';
   import RootLayout from './RootLayout.svelte';
   import ThemeInit from './ThemeInit.svelte';
@@ -262,14 +263,10 @@
           {/each}
         </section>
       {/if}
-      <section class="sd-prose sd-home-body">
-        <svelte:boundary>
-          {#if content}
-            <svelte:component this={content} />
-          {:else}
-            {@html page.html}
-          {/if}
-          {#snippet failed(error, reset)}
+      <svelte:boundary>
+        <Prose tag="section" className="sd-prose sd-home-body" html={page.html} {content} t={resolvedContext.t} />
+        {#snippet failed(error, reset)}
+          <section class="sd-prose sd-home-body">
             <svelte:component
               this={ErrorComponent} component={themeComponents.RenderError}
               {error}
@@ -281,9 +278,9 @@
               title={resolvedContext.t('render.home.title')}
               message={resolvedContext.t('render.home.message')}
             />
-          {/snippet}
-        </svelte:boundary>
-      </section>
+          </section>
+        {/snippet}
+      </svelte:boundary>
     </main>
   {/if}
 </svelte:component>

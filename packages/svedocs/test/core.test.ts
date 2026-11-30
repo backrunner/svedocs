@@ -31,6 +31,8 @@ describe('svedocs Batch 0 skeleton', () => {
     expect(config.theme.fonts.sans).toContain('IBM Plex Sans');
     expect(config.theme.codeTheme.dark).toBe('github-dark');
     expect(config.theme.code.copyButton).toBe(true);
+    expect(config.theme.pageTransition).toBe(true);
+    expect(resolveSvedocsConfig(validateSvedocsConfig({ theme: { pageTransition: false } })).theme.pageTransition).toBe(false);
     expect(config.theme.brand).toMatchObject({ label: 'svedocs', href: '/', mark: 'pixel' });
     expect(config.theme.nav.map((item) => item.href)).toEqual(['/docs']);
     expect(config.theme.home.kicker).toBe('SvelteKit-native docs');

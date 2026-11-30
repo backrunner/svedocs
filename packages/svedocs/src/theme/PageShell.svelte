@@ -2,6 +2,7 @@
   import type { SvedocsPage } from '../core/types.js';
   import { fallbackTranslate } from './headless.js';
   import type { SvedocsContentComponent, SvedocsPageShellAction, SvedocsPageShellVariant } from './types.js';
+  import Prose from './Prose.svelte';
   import SafeRenderError from './SafeRenderError.svelte';
   import type { SvedocsThemeComponentMap, SvedocsThemeContext } from './types.js';
 
@@ -73,14 +74,10 @@
         <p>{resolvedDescription}</p>
       {/if}
     </section>
-    <section class="sd-prose">
-      <svelte:boundary>
-        {#if content}
-          <svelte:component this={content} />
-        {:else}
-          {@html html}
-        {/if}
-        {#snippet failed(error, reset)}
+    <svelte:boundary>
+      <Prose tag="section" {html} {content} {t} />
+      {#snippet failed(error, reset)}
+        <section class="sd-prose">
           <svelte:component
             this={ErrorComponent} component={themeComponents.RenderError}
             {error}
@@ -92,8 +89,8 @@
             title={t('render.page.title')}
             message={t('render.page.message')}
           />
-        {/snippet}
-      </svelte:boundary>
-    </section>
+        </section>
+      {/snippet}
+    </svelte:boundary>
   </main>
 {/if}

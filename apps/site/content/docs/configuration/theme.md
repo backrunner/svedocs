@@ -2,7 +2,7 @@
 title: Theme
 description: Customize the Tailwind CSS v4 default theme, color tokens, dark mode, navigation, and homepage layout.
 order: 2
-updatedTime: 2026-10-05
+updatedTime: 2026-11-30
 ---
 
 # Theme
@@ -32,6 +32,12 @@ export default defineConfig({
   theme: { readingStyle: 'plain' }
 });
 ```
+
+## Page transitions
+
+After a client-side page change, `RootLayout` fades in the new `#content` over 140 ms. The first page renders immediately, and visitors who prefer reduced motion see the new page immediately on every visit. Set `theme.pageTransition` to `false` to turn off the fade for everyone. Custom layouts using `RootLayout` can use `<main id="content">` as their transition target.
+
+Cross-page links and browser history restore the reading position immediately. Same-page heading links keep their usual anchor scrolling. On sites using SvelteKit’s hover preloading, the default article also preloads the next document when its footer link becomes visible. Data Saver and tap-only preload settings skip this extra request.
 
 ## Optimized images in custom layouts
 
