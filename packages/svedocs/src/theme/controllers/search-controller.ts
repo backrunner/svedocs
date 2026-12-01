@@ -1,10 +1,11 @@
 import { derived, get, writable } from 'svelte/store';
-import { filterSearchRecords } from '../../search/scope.js';
+import { matchesSearchScope } from '../../search/scope.js';
 import type { LocalSearchAdapter } from '../../search/client-types.js';
 import { sanitizeNavigationUrl } from '../../search/utils.js';
 import type { SvedocsSearchRecord } from '../../core/types.js';
 import type { SearchResult, SearchScope } from '../../search/types.js';
 import type { SvedocsSearchController, SvedocsSearchControllerOptions } from '../types.js';
+import { createRecordSource } from './search-records.js';
 import { fallbackTranslate } from './context.js';
 
 export function createSearchControllerWithAdapter(initial: SvedocsSearchControllerOptions, local: LocalSearchAdapter): SvedocsSearchController {
@@ -15,12 +16,8 @@ export function createSearchControllerWithAdapter(initial: SvedocsSearchControll
   const remoteResults = writable<SearchResult[]>([]);
   const remoteStatus = writable<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const remoteError = writable('');
-  const loadedRecords = writable(initial.records ?? []);
-  const recordsStatus = writable<'idle' | 'loading' | 'ready' | 'error'>((initial.records?.length ?? 0) > 0 ? 'ready' : 'idle');
-  let recordsRequest: Promise<SvedocsSearchRecord[]> | undefined;
-  let recordsSource = initial.records;
-  let loadRecordsSource = initial.loadRecords;
-  let recordsVersion = 0;
+  let source = createRecordSource(initial.records ?? [], initial.loadRecords, initial.scope?.locale);
+  const recordsStatus = writable<'idle' | 'loading' | 'ready' | 'error'>(initial.records?.length ? 'ready' : 'idle');
   let remoteKey = '';
   let remoteRequestId = 0;
   let remoteAbort: AbortController | undefined;
@@ -28,30 +25,36 @@ export function createSearchControllerWithAdapter(initial: SvedocsSearchControll
 
   const usesRemoteSearch = derived(options, ($options) => isRemoteSearch($options));
   const localResults = derived(
-    [query, loadedRecords, options, remoteStatus, open],
-    ([$query, $records, $options, $remoteStatus, $open], set) => {
-      let active = true;
-      if (isRemoteSearch($options) && $query.trim() && $remoteStatus !== 'error') {
+    [query, options, remoteStatus, open],
+    ([$query, $options, $remoteStatus, $open], set) => {
+      const remote = isRemoteSearch($options);
+      const searching = Boolean($query.trim());
+      const remoteFailed = $remoteStatus === 'error' && remoteKey === createRemoteKey($options.provider, $options.endpoint, $query, $options.scope);
+      if ((!$open && local.prepare) || (remote && searching && !remoteFailed)) {
         set([]);
         return;
       }
-      if (local.prepare && !$open) { set([]); return; }
-      if (!$query.trim()) {
-        set(createDefaultSearchResults($records, $options.scope).map(sanitizeSearchResult));
-        if ($open && !isRemoteSearch($options) && $records.length && local.prepare) {
-          recordsStatus.set('loading');
-          void local.prepare($records).then(() => { if (active) recordsStatus.set('ready'); })
-            .catch(() => { if (active) recordsStatus.set('error'); });
-        }
-        return () => { active = false; };
+      let active = true;
+      const data = searching ? source.full : source.preview;
+      const records = data.cached ?? ($open && (!remote || searching) ? data.read() : []);
+      function rank(rows: SvedocsSearchRecord[]) {
+        if (!active) return [];
+        return searching ? local.search(rows, { query: $query, limit: 8, ...$options.scope })
+          : createDefaultSearchResults(rows, $options.scope);
       }
-      const next = local.search($records, { query: $query, limit: 8, ...$options.scope });
+      const next = records instanceof Promise ? records.then(rank) : rank(records);
       if (next instanceof Promise) {
         recordsStatus.set('loading');
         set([]);
-        void next.then((hits) => { if (active) { recordsStatus.set('ready'); set(hits.map(sanitizeSearchResult)); } })
-          .catch(() => { if (active) { recordsStatus.set('error'); set([]); } });
-      } else set(next.map(sanitizeSearchResult));
+        void next.then((hits) => {
+          if (active) { recordsStatus.set('ready'); set(hits.map(sanitizeSearchResult)); }
+        }).catch(() => {
+          if (active) { recordsStatus.set('error'); set([]); }
+        });
+      } else {
+        recordsStatus.set(data.cached && ($open || data.cached.length > 0) ? 'ready' : 'idle');
+        set(next.map(sanitizeSearchResult));
+      }
       return () => { active = false; };
     },
     [] as SearchResult[]
@@ -70,34 +73,28 @@ export function createSearchControllerWithAdapter(initial: SvedocsSearchControll
   });
 
   function setOptions(nextOptions: Partial<SvedocsSearchControllerOptions>): void {
-    const recordsChanged = Object.hasOwn(nextOptions, 'records') && nextOptions.records !== recordsSource;
-    const loadRecordsChanged = Object.hasOwn(nextOptions, 'loadRecords') && nextOptions.loadRecords !== loadRecordsSource;
-    if (recordsChanged || loadRecordsChanged) local.release?.();
-    options.update((current) => normalizeSearchOptions({ ...current, ...nextOptions }));
-    if (loadRecordsChanged) {
-      loadRecordsSource = nextOptions.loadRecords;
-      recordsRequest = undefined;
-      recordsVersion += 1;
-      if (!recordsChanged) {
-        const nextRecords = recordsSource ?? [];
-        loadedRecords.set(nextRecords);
-        recordsStatus.set(nextRecords.length > 0 ? 'ready' : 'idle');
-      }
+    const current = get(options);
+    const next = normalizeSearchOptions({ ...current, ...nextOptions });
+    // Generated routes pass a fresh empty seed on same-locale navigation.
+    const emptySeeds = next.loadRecords?.preview && !next.records.length && !current.records.length;
+    const recordsChanged = next.records !== current.records && !emptySeeds;
+    if (recordsChanged || next.loadRecords !== current.loadRecords || next.scope.locale !== current.scope.locale) {
+      local.release?.();
+      source = createRecordSource(next.records, next.loadRecords, next.scope.locale);
     }
-    if (recordsChanged) {
-      recordsSource = nextOptions.records;
-      recordsRequest = undefined;
-      recordsVersion += 1;
-      const nextRecords = nextOptions.records ?? [];
-      loadedRecords.set(nextRecords);
-      recordsStatus.set(nextRecords.length > 0 ? 'ready' : 'idle');
+    if (isRemoteSearch(current) && !isRemoteSearch(next)) {
+      cancelRemoteRequest();
+      remoteKey = '';
+      remoteStatus.set('idle');
+      remoteResults.set([]);
+      remoteError.set('');
     }
+    options.set(next);
     syncRemoteResults();
   }
 
   function show(): void {
     open.set(true);
-    if (!isRemoteSearch(get(options))) void ensureRecords();
     syncRemoteResults();
   }
 
@@ -106,7 +103,7 @@ export function createSearchControllerWithAdapter(initial: SvedocsSearchControll
     setQuery('');
     activeIndex.set(0);
     cancelRemoteRequest();
-    local.release?.();
+    (local.suspend ?? local.release)?.();
   }
 
   function setQuery(value: string): void {
@@ -139,31 +136,19 @@ export function createSearchControllerWithAdapter(initial: SvedocsSearchControll
   }
 
   async function ensureRecords(): Promise<SvedocsSearchRecord[]> {
-    const currentRecords = get(loadedRecords);
-    const currentOptions = get(options);
-    if (currentRecords.length > 0 || !currentOptions.loadRecords) return currentRecords;
-    if (!recordsRequest) {
-      const requestVersion = recordsVersion;
-      recordsStatus.set('loading');
-      recordsRequest = currentOptions.loadRecords()
-        .then((nextRecords) => {
-          if (requestVersion !== recordsVersion) return get(loadedRecords);
-          recordsStatus.set('ready');
-          loadedRecords.set(nextRecords);
-          return nextRecords;
-        })
-        .catch((error) => {
-          if (requestVersion === recordsVersion) {
-            recordsStatus.set('error');
-            recordsRequest = undefined;
-          }
-          throw error;
-        });
-    }
+    const current = source;
+    if (current.full.cached) return current.full.cached;
+    if (!get(open)) recordsStatus.set('loading');
     try {
-      return await recordsRequest;
+      const records = await current.full.read();
+      if (current !== source) return source.full.cached ?? [];
+      // An explicit preload also updates headless controllers queried before opening.
+      options.update((value) => value);
+      if (!get(open)) recordsStatus.set('ready');
+      return records;
     } catch {
-      return get(loadedRecords);
+      if (current === source) recordsStatus.set('error');
+      return [];
     }
   }
 
@@ -186,7 +171,6 @@ export function createSearchControllerWithAdapter(initial: SvedocsSearchControll
       remoteResults.set([]);
       remoteError.set(error instanceof Error ? error.message : currentOptions.t('search.failed'));
       remoteStatus.set('error');
-      void ensureRecords();
     }
   }
 
@@ -198,6 +182,9 @@ export function createSearchControllerWithAdapter(initial: SvedocsSearchControll
     if (nextKey === remoteKey) return;
     remoteKey = nextKey;
     cancelRemoteRequest();
+    remoteResults.set([]);
+    remoteStatus.set('loading');
+    remoteError.set('');
     const requestId = ++remoteRequestId;
     remoteTimer = setTimeout(() => {
       remoteTimer = undefined;
@@ -236,22 +223,28 @@ export function createSearchControllerWithAdapter(initial: SvedocsSearchControll
     ensureRecords,
     destroy() {
       hide();
-      recordsVersion += 1;
+      local.release?.();
       unsubscribe();
     }
   };
 }
 
 export function createDefaultSearchResults(records: SvedocsSearchRecord[], scope: SearchScope): SearchResult[] {
-  return filterSearchRecords(records, scope).slice(0, 6).map((record) => ({
-    id: record.id,
-    title: record.title,
-    url: record.url,
-    ...(record.section ? { section: record.section } : {}),
-    excerpt: record.content.slice(0, 150),
-    score: 0.1,
-    metadata: record.metadata
-  }));
+  const results: SearchResult[] = [];
+  for (const record of records) {
+    if (!matchesSearchScope(record, scope)) continue;
+    results.push({
+      id: record.id,
+      title: record.title,
+      url: record.url,
+      ...(record.section ? { section: record.section } : {}),
+      excerpt: record.content.slice(0, 150),
+      score: 0.1,
+      metadata: record.metadata
+    });
+    if (results.length === 6) break;
+  }
+  return results;
 }
 
 export function createSearchUrl(endpoint: string, query: string, scope: SearchScope, provider: string, origin?: string): string {

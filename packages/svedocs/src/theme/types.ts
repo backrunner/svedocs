@@ -15,7 +15,11 @@ import type { SearchScope } from '../search/types.js';
 
 export type SvedocsContentComponent = Component | undefined;
 export type SvedocsThemeSurface = 'home' | 'reading';
-export type SvedocsRecordLoader = () => Promise<SvedocsSearchRecord[]>;
+export interface SvedocsRecordLoader {
+  (locale?: string): Promise<SvedocsSearchRecord[]>;
+  /** Short page records for an empty search dialog. */
+  preview?(locale?: string): Promise<SvedocsSearchRecord[]>;
+}
 export type SvedocsPageShellVariant = 'page' | 'error';
 export type SvedocsPageShellAction = {
   label: string;

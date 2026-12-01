@@ -5,6 +5,7 @@ import { sanitizeNavigationUrl } from '../../search/utils.js';
 import type { SvedocsSearchRecord, SvedocsTranslate } from '../../core/types.js';
 import type { SearchResult, SearchScope } from '../../search/types.js';
 import type { SvedocsAskAiCitation, SvedocsAskAiController, SvedocsAskAiControllerOptions, SvedocsAskAiMessage } from '../types.js';
+import { createRecordSource } from './search-records.js';
 import { fallbackTranslate } from './context.js';
 import { trimChatHistory } from '../../ai/history.js';
 
@@ -14,38 +15,24 @@ export function createAskAiControllerWithAdapter(initial: SvedocsAskAiController
   const input = writable('');
   const messages = writable<SvedocsAskAiMessage[]>([]);
   const loading = writable(false);
-  const loadedRecords = writable(initial.records ?? []);
-  let recordsRequest: Promise<SvedocsSearchRecord[]> | undefined;
-  let recordsSource = initial.records;
-  let loadRecordsSource = initial.loadRecords;
-  let recordsVersion = 0;
+  let source = createRecordSource(initial.records ?? [], initial.loadRecords, initial.scope?.locale);
   let messageId = 0;
   let askAbort: AbortController | undefined;
   let conversationVersion = 0;
-  let scopeKey = JSON.stringify(initial.scope ?? {});
 
   function setOptions(nextOptions: Partial<SvedocsAskAiControllerOptions>): void {
-    const recordsChanged = Object.hasOwn(nextOptions, 'records') && nextOptions.records !== recordsSource;
-    const loadRecordsChanged = Object.hasOwn(nextOptions, 'loadRecords') && nextOptions.loadRecords !== loadRecordsSource;
-    if (recordsChanged || loadRecordsChanged) { cancelAskRequest(); local.release?.(); }
-    options.update((current) => normalizeAskOptions({ ...current, ...nextOptions }));
-    const nextScopeKey = JSON.stringify(get(options).scope);
-    if (nextScopeKey !== scopeKey) {
-      scopeKey = nextScopeKey;
-      reset();
+    const current = get(options);
+    const next = normalizeAskOptions({ ...current, ...nextOptions });
+    // Generated routes pass a fresh empty seed on same-locale navigation.
+    const emptySeeds = next.loadRecords?.preview && !next.records.length && !current.records.length;
+    const recordsChanged = next.records !== current.records && !emptySeeds;
+    if (recordsChanged || next.loadRecords !== current.loadRecords || next.scope.locale !== current.scope.locale) {
+      cancelAskRequest();
+      local.release?.();
+      source = createRecordSource(next.records, next.loadRecords, next.scope.locale);
     }
-    if (loadRecordsChanged) {
-      loadRecordsSource = nextOptions.loadRecords;
-      recordsRequest = undefined;
-      recordsVersion += 1;
-      if (!recordsChanged) loadedRecords.set(recordsSource ?? []);
-    }
-    if (recordsChanged) {
-      recordsSource = nextOptions.records;
-      recordsRequest = undefined;
-      recordsVersion += 1;
-      loadedRecords.set(nextOptions.records ?? []);
-    }
+    options.set(next);
+    if (next.scope.locale !== current.scope.locale || next.scope.kind !== current.scope.kind) reset();
   }
 
   function nextId(): number {
@@ -178,31 +165,17 @@ export function createAskAiControllerWithAdapter(initial: SvedocsAskAiController
   }
 
   async function ensureRecords(): Promise<SvedocsSearchRecord[]> {
-    const currentRecords = get(loadedRecords);
-    const currentOptions = get(options);
-    if (currentRecords.length > 0 || !currentOptions.loadRecords) return currentRecords;
-    if (!recordsRequest) {
-      const requestVersion = recordsVersion;
-      recordsRequest = currentOptions.loadRecords()
-        .then((nextRecords) => {
-          if (requestVersion !== recordsVersion) return get(loadedRecords);
-          loadedRecords.set(nextRecords);
-          return nextRecords;
-        })
-        .catch((error) => {
-          if (requestVersion === recordsVersion) recordsRequest = undefined;
-          throw error;
-        });
-    }
+    const current = source;
     try {
-      return await recordsRequest;
+      const records = await current.full.read();
+      return current === source ? records : source.full.cached ?? [];
     } catch {
-      return get(loadedRecords);
+      return [];
     }
   }
 
   async function createLocalAskDraft(question: string, records: SvedocsSearchRecord[], scope: SearchScope, t: SvedocsTranslate): Promise<Partial<SvedocsAskAiMessage>> {
-    const citations = (await rankRecords(records, question.toLowerCase(), scope)).slice(0, 3).map((result) => ({
+    const citations = (await rankRecords(records, question, scope)).slice(0, 3).map((result) => ({
       title: result.title,
       url: sanitizeNavigationUrl(result.url),
       ...(result.section ? { section: result.section } : {})
@@ -275,7 +248,7 @@ export function createAskAiControllerWithAdapter(initial: SvedocsAskAiController
     setInput,
     send,
     ensureRecords,
-    destroy() { hide(); recordsVersion += 1; }
+    destroy: hide
   };
 }
 

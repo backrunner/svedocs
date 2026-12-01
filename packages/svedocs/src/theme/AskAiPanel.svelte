@@ -7,11 +7,11 @@
   import { createBrowserSearchAdapter } from '../search/client.js';
   import { portal } from './portal.js';
   import { dialogBehavior, isComposingKey } from './dialog.js';
-  import type { SvedocsAskAiController, SvedocsAskAiMessage, SvedocsThemeContext } from './types.js';
+  import type { SvedocsRecordLoader, SvedocsAskAiController, SvedocsAskAiMessage, SvedocsThemeContext } from './types.js';
 
   export let config: SvedocsResolvedConfig;
   export let records: SvedocsSearchRecord[] = [];
-  export let loadRecords: (() => Promise<SvedocsSearchRecord[]>) | undefined = undefined;
+  export let loadRecords: SvedocsRecordLoader | undefined = undefined;
   export let scope: SearchScope = {};
   export let buildMode: SvedocsResolvedConfig['build']['mode'] = 'edge';
   export let endpoint = '/api/ask';

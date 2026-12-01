@@ -3,7 +3,7 @@
   import { createThemeContext } from './headless.js';
   import SafeRenderError from './SafeRenderError.svelte';
   import RootLayout from './RootLayout.svelte';
-  import type { SvedocsThemeComponentMap, SvedocsThemeContext } from './types.js';
+  import type { SvedocsRecordLoader, SvedocsThemeComponentMap, SvedocsThemeContext } from './types.js';
 
   export let error: unknown = undefined;
   export let reset: (() => void) | undefined = undefined;
@@ -12,7 +12,7 @@
   export let tree: SvedocsTreeItem[] = [];
   export let search: SvedocsSearchRecord[] = [];
   export let config: SvedocsResolvedConfig;
-  export let loadSearch: (() => Promise<SvedocsSearchRecord[]>) | undefined = undefined;
+  export let loadSearch: SvedocsRecordLoader | undefined = undefined;
   export let themeComponents: Partial<SvedocsThemeComponentMap> = {};
   export let context: SvedocsThemeContext | undefined = undefined;
   export let label: string | undefined = undefined;

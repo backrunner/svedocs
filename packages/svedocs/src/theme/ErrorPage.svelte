@@ -7,7 +7,7 @@
   import SafeRenderError from './SafeRenderError.svelte';
   import ThemeInit from './ThemeInit.svelte';
   import { claimThemeInitializer } from './theme-initializer.js';
-  import type { SvedocsPageShellAction } from './types.js';
+  import type { SvedocsRecordLoader, SvedocsPageShellAction } from './types.js';
   import type { SvedocsThemeComponentMap } from './types.js';
 
   const ownsThemeInitializer = claimThemeInitializer();
@@ -20,7 +20,7 @@
   export let pages: SvedocsPage[] = [];
   export let tree: SvedocsTreeItem[] = [];
   export let search: SvedocsSearchRecord[] = [];
-  export let loadSearch: (() => Promise<SvedocsSearchRecord[]>) | undefined = undefined;
+  export let loadSearch: SvedocsRecordLoader | undefined = undefined;
   export let themeComponents: Partial<SvedocsThemeComponentMap> = {};
 
   $: Root = themeComponents.Root ?? RootLayout;

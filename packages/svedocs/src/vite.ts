@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import type { Plugin, ViteDevServer } from 'vite';
 import { createContentSession } from './core/content-cache.js';
 import { createRefreshQueue } from './vite/refresh.js';
+import { createSearchModules, searchFilePrefix } from './vite/search.js';
 import type { SvedocsConfig } from './config.js';
 import type { SvedocsContentManifest } from './core/types.js';
 import { transformSvedocsImageComponents } from './mdx/images.js';
@@ -50,6 +51,7 @@ export function svedocs(options: SvedocsVitePluginOptions = {}): Plugin {
   let serverBuild = false;
   let staticDirectory = '';
   let manifest: SvedocsContentManifest | undefined;
+  let searchModule: ReturnType<typeof createSearchModules> | undefined;
   let resolvedConfig: SvedocsConfig | undefined;
   let resolvedConfigFile: string | undefined;
   const themeComponentImports = normalizeThemeComponentImports(options.theme?.components);
@@ -73,6 +75,7 @@ export function svedocs(options: SvedocsVitePluginOptions = {}): Plugin {
     }
     const next = await session.load(createContentOptions(root, resolvedConfig), changed);
     manifest = next;
+    searchModule = undefined;
     dirty = false;
     for (const [id, dependencies] of componentDependencies) {
       if ([...dependencies].some((file) => changed.has(file))) componentCache.delete(id);
@@ -175,6 +178,7 @@ export function svedocs(options: SvedocsVitePluginOptions = {}): Plugin {
       };
     },
     resolveId(id) {
+      if (id.startsWith(searchFilePrefix)) return `\0${id}`;
       if (id.startsWith(componentVirtualPrefix)) return `\0${id}`;
       if (id.startsWith(pageVirtualPrefix)) return `\0${id}`;
       if (virtualModules.has(id)) return `\0${id}`;
@@ -190,7 +194,7 @@ export function svedocs(options: SvedocsVitePluginOptions = {}): Plugin {
         for (const file of session.dependencies()) this.addWatchFile?.(file);
         for (const file of componentDependencies.get(id) ?? []) this.addWatchFile?.(file);
       }
-      if (virtualModules.has(id.slice(1))) return code;
+      if (virtualModules.has(id.slice(1)) || id.slice(1).startsWith(searchFilePrefix)) return code;
       return { code, map: { version: 3, sources: [id], sourcesContent: [code], names: [], mappings: '' } };
     },
     configureServer(devServer) {
@@ -277,8 +281,10 @@ export function svedocs(options: SvedocsVitePluginOptions = {}): Plugin {
     if (key === 'page-index') return `export default ${JSON.stringify(createPageIndex(data.pages))};`;
     if (key === 'page-loaders') return createPageLoadersModule(data.pages);
     if (key === 'tree') return `export default ${JSON.stringify(data.tree)};`;
-    if (key === 'search') return `export default ${JSON.stringify(data.search)};`;
-    if (key === 'search-loader') return `export default () => import('virtual:svedocs/search').then((module) => module.default);`;
+    if (key === 'search' || key === 'search-loader' || id.slice(1).startsWith(searchFilePrefix)) {
+      searchModule ??= createSearchModules(data.search);
+      return searchModule(id.slice(1));
+    }
     if (key === 'markdown') return `export default ${JSON.stringify(createMarkdownMap(data.pages))};`;
     if (key === 'components') return createNamedImportModule(createPageComponentImports(data.pages, options.pageComponents));
     if (key === 'component-loaders') return createNamedLoaderModule(createPageComponentImports(data.pages, options.pageComponents));

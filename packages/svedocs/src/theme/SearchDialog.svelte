@@ -9,10 +9,10 @@
   import { portal } from './portal.js';
   import { dialogBehavior, isComposingKey } from './dialog.js';
   import { smoothSearchSize } from './search-motion.js';
-  import type { SvedocsSearchController, SvedocsThemeContext } from './types.js';
+  import type { SvedocsRecordLoader, SvedocsSearchController, SvedocsThemeContext } from './types.js';
 
   export let records: SvedocsSearchRecord[] = [];
-  export let loadRecords: (() => Promise<SvedocsSearchRecord[]>) | undefined = undefined;
+  export let loadRecords: SvedocsRecordLoader | undefined = undefined;
   export let scope: SearchScope = {};
   export let provider = 'local';
   export let endpoint = '/api/search';
@@ -42,7 +42,8 @@
   $: activeController = controller ?? internalController;
   $: activeController.setOptions({ records, loadRecords, scope, provider, endpoint, buildMode, t });
   $: bindController(activeController);
-  $: localLoading = recordsStatus === 'loading' && !(buildMode === 'edge' && provider !== 'local' && provider !== 'local-json');
+  $: usingLocal = remoteStatus === 'error' || buildMode !== 'edge' || provider === 'local' || provider === 'local-json';
+  $: localLoading = recordsStatus === 'loading' && usingLocal;
   $: pending = remoteStatus === 'loading' || localLoading;
   $: updateLoading(open && results.length === 0 && pending);
 
@@ -181,7 +182,7 @@
       {#if loadingVisible}
         <p class="sd-empty-state" role="status">{t(remoteStatus === 'loading' ? 'search.loading' : 'search.loadingIndex')}</p>
       {/if}
-      {#if recordsStatus === 'error' && !(buildMode === 'edge' && provider !== 'local' && provider !== 'local-json')}
+      {#if recordsStatus === 'error' && usingLocal}
         <p class="sd-empty-state">{t('search.indexError')}</p>
       {/if}
       {#if remoteError}

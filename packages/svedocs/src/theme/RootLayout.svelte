@@ -13,7 +13,7 @@
   import ThemeInit from './ThemeInit.svelte';
   import { claimThemeInitializer } from './theme-initializer.js';
   import Seo from './Seo.svelte';
-  import type { SvedocsThemeComponentMap, SvedocsThemeContext } from './types.js';
+  import type { SvedocsRecordLoader, SvedocsThemeComponentMap, SvedocsThemeContext } from './types.js';
 
   const ownsThemeInitializer = claimThemeInitializer();
 
@@ -23,7 +23,7 @@
   export let pages: SvedocsPage[] = [];
   export let tree: SvedocsTreeItem[] = [];
   export let search: SvedocsSearchRecord[] = [];
-  export let loadSearch: (() => Promise<SvedocsSearchRecord[]>) | undefined = undefined;
+  export let loadSearch: SvedocsRecordLoader | undefined = undefined;
   export let headTitle = '';
   export let headDescription = '';
   export let headRobots = '';

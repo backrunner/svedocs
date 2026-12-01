@@ -121,7 +121,8 @@ describe('incremental content snapshots', () => {
       watchChange(file: string): void;
     };
     await plugin.configResolved({ root });
-    const ids = ['\0virtual:svedocs/page/content-docs-a.js', '\0virtual:svedocs/page/content-docs-b.js', '\0virtual:svedocs/search'];
+    const ids = ['\0virtual:svedocs/page/content-docs-a.js', '\0virtual:svedocs/page/content-docs-b.js',
+      '\0virtual:svedocs/search-files/records-_.js', '\0virtual:svedocs/search-files/preview.js', '\0virtual:svedocs/search'];
     for (const id of ids) await plugin.load(id);
     const file = path.join(root, 'content/docs/a.md');
     await writeFile(file, '# A\n\nNew body.');
@@ -132,7 +133,7 @@ describe('incremental content snapshots', () => {
     const invalidated: string[] = [];
     const send = vi.fn();
     const changed = await plugin.handleHotUpdate({ file, modules: [...modules.values()], server: { ws: { send }, moduleGraph: { invalidateModule(module: { id: string }) { invalidated.push(module.id); }, getModuleById: (id: string) => modules.get(id) } } });
-    expect(invalidated).toEqual([ids[0], ids[2]]);
+    expect(invalidated).toEqual([ids[0], ids[2], ids[3]]);
     expect(changed).toEqual([]);
     expect(send).toHaveBeenCalledWith({ type: 'full-reload' });
   });

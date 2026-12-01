@@ -12,7 +12,7 @@
   import ThemeInit from './ThemeInit.svelte';
   import { claimThemeInitializer } from './theme-initializer.js';
   import Integrations from './Integrations.svelte';
-  import type { SvedocsCustomLayoutProps, SvedocsThemeComponentMap, SvedocsThemeContext } from './types.js';
+  import type { SvedocsRecordLoader, SvedocsCustomLayoutProps, SvedocsThemeComponentMap, SvedocsThemeContext } from './types.js';
 
   const ownsThemeInitializer = claimThemeInitializer();
 
@@ -26,7 +26,7 @@
   export let layout: Component<SvedocsCustomLayoutProps> | undefined = undefined;
   export let layouts: Record<string, Component> = {};
   export let themeComponents: Partial<SvedocsThemeComponentMap> = {};
-  export let loadSearch: (() => Promise<SvedocsSearchRecord[]>) | undefined = undefined;
+  export let loadSearch: SvedocsRecordLoader | undefined = undefined;
 
   $: layoutName = typeof page.frontmatter.layout === 'string' ? page.frontmatter.layout : '';
   $: customLayout = layout ?? (layoutName && !['home', 'docs', 'page'].includes(layoutName) ? layouts[layoutName] : undefined);

@@ -1,4 +1,4 @@
-import type { SvedocsPage } from '../core/types.js';
+import type { SvedocsPage, SvedocsSearchRecord } from '../core/types.js';
 export const componentVirtualPrefix = 'virtual:svedocs/component/';
 export const pageVirtualPrefix = 'virtual:svedocs/page/';
 
@@ -56,27 +56,30 @@ export function loadPageDataModule(id: string, pages: SvedocsPage[]): string {
   const page = pages.find((item) => item.id === pageId);
   if (!page) return 'export default undefined;';
   const { markdown: _markdown, search, ...data } = page;
-  const { plainText } = data;
-  // Search records repeat the article and its sections. Reference exact UTF-16
-  // slices to keep the lazy route chunk small while exporting ordinary strings.
-  let offset = 0;
-  const records = search.map(({ content, ...record }) => {
-    let expression: string | undefined;
-    if (content === plainText) {
-      expression = 'text';
-    } else if (content.length > 32) {
-      const start = plainText.indexOf(content, offset);
-      if (start >= 0) {
-        offset = start + content.length;
-        expression = `text.slice(${start}, ${offset})`;
-      }
-    }
-    return `{...${JSON.stringify(record)}, content: ${expression ?? JSON.stringify(content)}}`;
-  });
+  const records = serializeSearchRecords(search, page.plainText, 'text');
   return `const page = ${JSON.stringify(data)};
 const text = page.plainText;
 page.search = [${records.join(',')}];
 export default page;`;
+}
+
+export function serializeSearchRecords(search: SvedocsSearchRecord[], plainText: string, reference: string): string[] {
+  // Search records repeat the article and its sections. Reference exact UTF-16
+  // slices to keep the lazy route chunk small while exporting ordinary strings.
+  let offset = 0;
+  return search.map(({ content, ...record }) => {
+    let expression: string | undefined;
+    if (content === plainText) {
+      expression = reference;
+    } else if (content.length > 32) {
+      const start = plainText.indexOf(content, offset);
+      if (start >= 0) {
+        offset = start + content.length;
+        expression = `${reference}.slice(${start}, ${offset})`;
+      }
+    }
+    return `{...${JSON.stringify(record)}, content: ${expression ?? JSON.stringify(content)}}`;
+  });
 }
 
 export function createNamedImportModule(entries: Record<string, string | undefined>): string {

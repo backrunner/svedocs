@@ -12,8 +12,9 @@ for (const mobile of [false, true]) {
           page.on('pageerror', (error) => errors.push(error.message));
           const reducedMotion = mobile && locale === 'zh' && slow;
           await page.emulateMedia({ reducedMotion: reducedMotion ? 'reduce' : 'no-preference' });
+          const previewId = `virtual:svedocs/search-files/preview-${Buffer.from(locale).toString('base64url')}.js`;
           const searchFile = process.env.SVEDOCS_E2E_PREVIEW
-            ? Object.values(JSON.parse(await readFile('.svelte-kit/output/client/.vite/manifest.json', 'utf8')) as Record<string, { file: string; name?: string }>).find((entry) => entry.name === 'search')!.file
+            ? (JSON.parse(await readFile('.svelte-kit/output/client/.vite/manifest.json', 'utf8')) as Record<string, { file: string }>)[previewId]!.file
             : undefined;
           let release!: () => void;
           let requested!: () => void;
@@ -21,7 +22,7 @@ for (const mobile of [false, true]) {
           const started = new Promise<void>((resolve) => { requested = resolve; });
           await page.route((url) => searchFile
             ? url.pathname.endsWith(searchFile)
-            : decodeURIComponent(url.pathname).endsWith('virtual:svedocs/search'), async (route) => {
+            : decodeURIComponent(url.pathname).endsWith(previewId), async (route) => {
             requested();
             await held;
             await route.fulfill({ contentType: 'text/javascript', body: `export default ${JSON.stringify([
@@ -29,7 +30,7 @@ for (const mobile of [false, true]) {
               { id: 'zh', pageId: 'zh', title: '配置', content: '主题设置。', url: '/docs/zh/configuration', metadata: { locale: 'zh', kind: 'doc' } }
             ])};` });
           });
-          // Hold index preparation after records arrive: recommendations need no index.
+          // Keep a later full-text query pending while measuring the transition.
           await page.addInitScript(() => {
             window.Worker = class { postMessage() {} terminate() {} } as unknown as typeof Worker;
             // Pause the real size animation so intermediate geometry is deterministic.

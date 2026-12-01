@@ -17,6 +17,7 @@ export function createThemeContext(input: {
   const page = input.page;
   const localeCode = input.localeCode ?? page?.locale ?? input.config.i18n.defaultLocale ?? 'en';
   const locale = input.config.i18n.locales.find((candidate) => candidate.code === localeCode);
+  const scopeLocale = input.localeCode && locale?.code;
   const languageTag = locale?.hreflang ?? localeCode;
   const messages = resolveMessages(input.config, localeCode);
   const t = createTranslate(messages);
@@ -39,8 +40,8 @@ export function createThemeContext(input: {
     ),
     search: input.search ?? [],
     ...(input.loadSearch ? { loadSearch: input.loadSearch } : {}),
-    searchScope: createRuntimeScope(input.config.search.scope, page),
-    aiScope: createRuntimeScope(input.config.ai.scope, page),
+    searchScope: createRuntimeScope(input.config.search.scope, page, scopeLocale),
+    aiScope: createRuntimeScope(input.config.ai.scope, page, scopeLocale),
     surface: page?.frontmatter.layout === 'home' || page?.scopePath === '/' ? 'home' : 'reading',
     isDocsPage: page?.kind === 'doc',
     activeNavHref,
@@ -75,11 +76,9 @@ export function fallbackTranslate(key: SvedocsMessageKey, values?: Record<string
   return formatMessage((defaultSvedocsMessages as SvedocsMessages)[key] ?? key, values);
 }
 
-export function createRuntimeScope(mode: 'current' | 'all', page: SvedocsPage | undefined): SearchScope {
-  if (mode === 'all' || !page) return {};
-  return {
-    ...(page.locale ? { locale: page.locale } : {})
-  };
+export function createRuntimeScope(mode: 'current' | 'all', page: SvedocsPage | undefined, fallbackLocale?: string): SearchScope {
+  const locale = page ? page.locale : fallbackLocale;
+  return mode === 'current' && locale ? { locale } : {};
 }
 
 export function linkRel(item: { external?: boolean; rel?: string }): string | undefined {
