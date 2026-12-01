@@ -1,5 +1,13 @@
 # svedocs-cli
 
+## 0.4.1
+
+### Patch Changes
+
+- 24fd59c: Load local search suggestions and full-text records on demand by locale. Improve ranking for exact titles, section anchors, identifiers, and CJK queries. Rank longer questions by word and field frequency within the selected documents.
+- Updated dependencies [24fd59c]
+  - svedocs@0.4.1
+
 ## 0.4.0
 
 ### Patch Changes
