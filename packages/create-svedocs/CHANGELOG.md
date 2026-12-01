@@ -1,5 +1,11 @@
 # create-svedocs
 
+## 0.4.2
+
+### Patch Changes
+
+- svedocs-cli@0.4.2
+
 ## 0.4.1
 
 ### Patch Changes

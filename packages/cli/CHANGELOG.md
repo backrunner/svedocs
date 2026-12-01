@@ -1,5 +1,12 @@
 # svedocs-cli
 
+## 0.4.2
+
+### Patch Changes
+
+- Updated dependencies
+  - svedocs@0.4.2
+
 ## 0.4.1
 
 ### Patch Changes

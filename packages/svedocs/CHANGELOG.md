@@ -1,5 +1,11 @@
 # svedocs
 
+## 0.4.2
+
+### Patch Changes
+
+- Wrap compiled Markdown tables in horizontal scroll frames, suppress duplicate prose dividers and empty article chrome, and remove the 14ch doc title width cap.
+
 ## 0.4.1
 
 ### Patch Changes
