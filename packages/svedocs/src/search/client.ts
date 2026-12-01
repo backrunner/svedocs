@@ -1,4 +1,5 @@
 import type { SvedocsSearchRecord } from '../core/types.js';
+import { yieldToMain } from './yield.js';
 import type { SearchQuery, SearchResult } from './types.js';
 import type { LocalSearchAdapter, SearchWorkerRequest, SearchWorkerResponse } from './client-types.js';
 
@@ -17,14 +18,16 @@ export function createBrowserSearchAdapter(): LocalSearchAdapter {
   let source: SvedocsSearchRecord[] | undefined;
   let shared: SharedSearch | undefined;
   let version = 0;
+  let idleTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function acquire(records: SvedocsSearchRecord[]) {
+  function acquire(records: SvedocsSearchRecord[], firstQuery?: SearchQuery) {
+    clearTimeout(idleTimer);
     if (source === records && shared) return shared;
     release();
     source = records;
     shared = clients.get(records);
     if (!shared) {
-      shared = createSharedSearch(records);
+      shared = createSharedSearch(records, firstQuery);
       clients.set(records, shared);
     }
     shared.refs += 1;
@@ -32,6 +35,7 @@ export function createBrowserSearchAdapter(): LocalSearchAdapter {
   }
 
   function release() {
+    clearTimeout(idleTimer);
     version += 1;
     if (shared && --shared.refs === 0) {
       shared.destroy();
@@ -45,7 +49,7 @@ export function createBrowserSearchAdapter(): LocalSearchAdapter {
     prepare: (records) => records.length ? acquire(records).ready : Promise.resolve(),
     async search(records, query) {
       if (!records.length) return [];
-      const client = acquire(records);
+      const client = acquire(records, query);
       const request = ++version;
       await client.ready;
       // Coalesce keystrokes while the index is being built.
@@ -54,11 +58,16 @@ export function createBrowserSearchAdapter(): LocalSearchAdapter {
       if (request !== version) throw cancelled();
       return results;
     },
+    suspend() {
+      version += 1;
+      clearTimeout(idleTimer);
+      if (shared) idleTimer = setTimeout(release, 30_000);
+    },
     release
   };
 }
 
-function createSharedSearch(records: SvedocsSearchRecord[]): SharedSearch {
+function createSharedSearch(records: SvedocsSearchRecord[], firstQuery?: SearchQuery): SharedSearch {
   let worker: Worker | undefined;
   let destroyed = false;
   let failed = false;
@@ -81,18 +90,17 @@ function createSharedSearch(records: SvedocsSearchRecord[]): SharedSearch {
     pending.clear();
   }
 
-  function local() {
-    fallback ??= import('./local.js').then(async (module) => {
-      if (destroyed) throw cancelled();
-      await module.prepareSearchIndex(records);
-      return module;
-    });
-    return fallback;
+  async function local(query?: SearchQuery) {
+    const module = await (fallback ??= import('./local.js'));
+    if (destroyed) throw cancelled();
+    await module.prepareSearchIndex(records, true, query);
+    if (destroyed) throw cancelled();
+    return module;
   }
 
   const ready = workerReady.catch(async () => {
     if (destroyed) throw cancelled();
-    await local();
+    await local(firstQuery);
   });
   // Closing a dialog can release an index before anyone awaits its initialization.
   void ready.catch(() => {});
@@ -128,11 +136,14 @@ function createSharedSearch(records: SvedocsSearchRecord[]): SharedSearch {
     for (let offset = 0; offset < records.length; offset += 16) {
       post({ type: 'records', records: records.slice(offset, offset + 16) });
       if (performance.now() - started >= 8) {
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        await yieldToMain();
         started = performance.now();
       }
     }
-    post({ type: 'prepare' });
+    if (firstQuery) {
+      const { signal: _signal, ...input } = firstQuery;
+      post({ type: 'prepare', query: input });
+    } else post({ type: 'prepare' });
   }
 
   return {
@@ -140,7 +151,7 @@ function createSharedSearch(records: SvedocsSearchRecord[]): SharedSearch {
     ready,
     async search(query) {
       if (destroyed) throw cancelled();
-      if (failed) return (await local()).searchRecords(records, query);
+      if (failed) return (await local(query)).searchRecords(records, query);
       try {
         return await new Promise<SearchResult[]>((resolve, reject) => {
           const id = ++nextId;
@@ -151,7 +162,7 @@ function createSharedSearch(records: SvedocsSearchRecord[]): SharedSearch {
         });
       } catch (error) {
         if (destroyed) throw error;
-        return (await local()).searchRecords(records, query);
+        return (await local(query)).searchRecords(records, query);
       }
     },
     destroy() {

@@ -1,45 +1,26 @@
-import MiniSearch from 'minisearch';
-import { matchesSearchScope } from './scope.js';
-export { filterSearchRecords, matchesSearchScope } from './scope.js';
-import type { SvedocsSearchRecord } from '../core.js';
+import type { SvedocsSearchRecord } from '../core/types.js';
+import { containsSearchPhrase, keywordIndexes, type LocalSearchIndex } from './local-index.js';
+import { scopedSearchRecords } from './scope.js';
+import { analyzeSearchQuery, hasCjkPassage, isCjkTerm } from './terms.js';
 import type { SearchProvider, SearchQuery, SearchResult, SearchScope } from './types.js';
-import { analyzeSearchQuery, createExcerpt, jsonResponse, normalizeSearchText, tokenizeSearchText } from './utils.js';
+import { createExcerpt, jsonResponse } from './utils.js';
+import { rankProse, wordIndexes } from './word-index.js';
+import { isProseQuery } from './words.js';
 
-interface MiniSearchDocument {
-  id: string;
-  title: string;
-  section: string;
-  url: string;
-  content: string;
-  metadataText: string;
-  metadata: SvedocsSearchRecord['metadata'];
+export { filterSearchRecords, matchesSearchScope } from './scope.js';
+
+export function prepareSearchIndex(records: SvedocsSearchRecord[], cooperative = true, input?: SearchQuery): Promise<void> {
+  const scoped = scopedSearchRecords(records, input);
+  const indexes = input && isProseQuery(input.query) ? wordIndexes : keywordIndexes;
+  return indexes.prepare(scoped, cooperative);
 }
-
-interface MiniSearchCacheEntry {
-  index: MiniSearch<MiniSearchDocument>;
-  recordsById: Map<string, SvedocsSearchRecord>;
-}
-
-interface LocalSearchHit {
-  record: SvedocsSearchRecord;
-  score: number;
-}
-
-const miniSearchCache = new WeakMap<SvedocsSearchRecord[], MiniSearchCacheEntry>();
-const localSearchBoost = {
-  title: 5,
-  section: 4,
-  url: 1.5,
-  metadataText: 0.8,
-  content: 1
-};
 
 export function createLocalSearchProvider(records: SvedocsSearchRecord[] = []): SearchProvider {
   let indexed = records;
   return {
     name: 'local-json',
     index(nextRecords) {
-      indexed = nextRecords;
+      indexed = nextRecords.slice();
     },
     search(input) {
       return searchRecords(indexed, input);
@@ -50,62 +31,99 @@ export function createLocalSearchProvider(records: SvedocsSearchRecord[] = []): 
 export const localSearchProvider = createLocalSearchProvider();
 
 export function searchRecords(records: SvedocsSearchRecord[], input: SearchQuery): SearchResult[] {
-  const { normalized: query, terms, tokens } = analyzeSearchQuery(input.query);
-  if (!query) return [];
   const limit = input.limit ?? 10;
-  const entry = getMiniSearchIndex(records);
-  const primary = runLocalSearch(entry, input, 'AND', query, terms, tokens);
-  const selected = primary.slice(0, limit);
-  if (selected.length < limit && terms.length > 1) {
-    const seen = new Set(selected.map((hit) => hit.record.id));
-    const fallbackScoreCeiling = selected.at(-1)?.score;
-    selected.push(
-      ...runLocalSearch(entry, input, 'OR', query, terms, tokens)
-        .filter((hit) => !seen.has(hit.record.id))
-        .map((hit) => ({
-          ...hit,
-          score: fallbackScoreCeiling ? Math.min(hit.score * 0.6, fallbackScoreCeiling * 0.95) : hit.score * 0.6
-        }))
-        .slice(0, limit - selected.length)
-    );
+  if (!input.query.trim() || limit <= 0) return [];
+  const scoped = scopedSearchRecords(records, input);
+  if (!scoped.length) return [];
+  if (isProseQuery(input.query)) {
+    const hits = rankProse(wordIndexes.get(scoped), input.query, input.locale ?? '', limit);
+    return hits.map(({ record, score, words }) => result(record, input.query, score, words));
+  }
+  const query = analyzeSearchQuery(input.query);
+  if (!query.tokens.length) return [];
+  const entry = keywordIndexes.get(scoped);
+  let hits = rankMatches(entry, input, query, false);
+  let complete = hits.filter((hit) => hit.tier > 0);
+  if (!complete.length && query.tokens.some(canCorrectSpelling)) {
+    hits = rankMatches(entry, input, query, true);
+    complete = hits.filter((hit) => hit.tier > 0);
+  }
+  if (complete.length >= limit || (complete.length && query.terms.length === 1 && query.phrases.length)) {
+    hits = complete;
+  } else if (query.terms.length > 1 && complete.length !== hits.length) {
+    discountPartialMatches(hits);
   }
 
-  return selected.map(({ record, score }) => ({
+  // Full term coverage precedes partial matches. Within full matches, exact
+  // page and section names are navigation targets, independent of corpus size.
+  let maxScore = 0;
+  for (const hit of hits) maxScore = Math.max(maxScore, hit.score);
+  hits.sort((a, b) => b.tier - a.tier || b.score - a.score);
+  return hits.slice(0, limit).map(({ record, score, tier, matchedTerms }) =>
+    result(record, input.query, tier * maxScore + score, [...query.terms, ...matchedTerms]));
+}
+
+function result(record: SvedocsSearchRecord, query: string, score: number, terms: string[]): SearchResult {
+  return {
     id: record.id,
     title: record.title,
     url: record.url,
     ...(record.section ? { section: record.section } : {}),
-    excerpt: createExcerpt(record.content, input.query, terms),
-    score,
+    excerpt: createExcerpt(record.content, query, terms),
+    score: Number(score.toFixed(4)),
     metadata: record.metadata
-  }));
+  };
 }
 
-function runLocalSearch(
-  entry: MiniSearchCacheEntry,
-  input: SearchQuery,
-  combineWith: 'AND' | 'OR',
-  normalizedQuery: string,
-  terms: string[],
-  tokens: string[]
-): LocalSearchHit[] {
-  const scoped = entry.index.search(input.query, {
-    tokenize: () => tokens,
-    processTerm: (term) => term,
-    prefix: true,
-    fuzzy: (term) => term.length > 4 ? 0.18 : false,
-    combineWith,
-    boost: localSearchBoost
-  }) as Array<{ id: string; score: number } & Partial<MiniSearchDocument>>;
+/** Weight coverage by how selective each term is among the scoped candidates.
+ * Matching several common words in a question should not swamp its subject. */
+function discountPartialMatches(hits: ReturnType<typeof rankMatches>) {
+  const weights = new Map<string, number>();
+  for (const hit of hits) {
+    for (const term of hit.queryTerms) weights.set(term, (weights.get(term) ?? 0) + 1);
+  }
+  let total = 0;
+  for (const [term, frequency] of weights) {
+    const weight = Math.log1p(hits.length / frequency);
+    weights.set(term, weight);
+    total += weight;
+  }
+  for (const hit of hits) {
+    if (hit.tier === 0) hit.score *= hit.queryTerms.reduce((sum, term) => sum + weights.get(term)!, 0) / total;
+  }
+}
 
-  return scoped
-    .map((hit) => {
-      const record = entry.recordsById.get(hit.id);
-      return record && matchesSearchScope(record, input) ? { record, score: scoreLocalSearchHit(record, hit.score, normalizedQuery, terms) } : undefined;
-    })
-    .filter((item): item is { record: SvedocsSearchRecord; score: number } => Boolean(item))
-    .sort((a, b) => b.score - a.score)
-    .map((hit) => ({ ...hit, score: Number(hit.score.toFixed(4)) }));
+function canCorrectSpelling(term: string): boolean {
+  return term.length > 4 && !isCjkTerm(term);
+}
+
+function rankMatches(entry: LocalSearchIndex, input: SearchQuery, query: ReturnType<typeof analyzeSearchQuery>, fuzzy: boolean) {
+  const matches = entry.index.search(input.query, {
+    tokenize: () => query.tokens,
+    prefix: (term, i) => !isCjkTerm(term) && (i === query.tokens.length - 1 || term.length >= 3),
+    fuzzy: (term) => fuzzy && canCorrectSpelling(term) ? 0.18 : false,
+    combineWith: 'OR',
+    boost: { title: 5, section: 5, parentTitle: 1, url: 1.5, metadataText: 0.8, content: 1 }
+  });
+  const hits = [];
+  const literal = input.query.trim().toLowerCase();
+  for (const match of matches) {
+    const doc = entry.documents.get(match.id)!;
+    const { record, label } = doc;
+    const complete = match.queryTerms.length === query.tokens.length
+      && query.phrases.every((phrase) => containsSearchPhrase(doc, phrase.text));
+    if (!complete && query.terms.length === 1 && !hasCjkPassage(query.phrases, match.queryTerms, (part) => containsSearchPhrase(doc, part))) continue;
+    let tier = complete ? 1 : 0;
+    let score = match.score;
+    if (label === query.normalized) tier = record.section ? 4 : 5;
+    else if (query.tokens.length === 1 && match.terms.includes(label)) tier = record.section ? 2 : 3;
+    else if (label.startsWith(query.normalized)) score *= 1.35;
+    else if (label.includes(query.normalized)) score *= 1.2;
+    if (complete && query.tokens.length > 1 && record.content.toLowerCase().includes(literal)) score *= 1.2;
+    if (query.parts.some((part) => label.includes(part) || doc.pageTitle.includes(part))) score *= 1.35;
+    hits.push({ record, score, tier, matchedTerms: match.terms, queryTerms: match.queryTerms });
+  }
+  return hits;
 }
 
 export async function createSearchResponse(records: SvedocsSearchRecord[], request: Request): Promise<Response> {
@@ -121,83 +139,6 @@ export async function createSearchResponse(records: SvedocsSearchRecord[], reque
     ...(kind ? { kind } : {})
   });
   return jsonResponse({ query, results });
-}
-
-function createMiniSearchIndex(records: SvedocsSearchRecord[]): MiniSearchCacheEntry {
-  return {
-    index: new MiniSearch<MiniSearchDocument>({
-      fields: ['title', 'section', 'url', 'content', 'metadataText'],
-      storeFields: [],
-      idField: 'id',
-      searchOptions: { prefix: true, fuzzy: 0.18 },
-      tokenize: tokenizeSearchText,
-      processTerm: (term) => normalizeSearchText(term) || false
-    }),
-    recordsById: new Map(records.map((record) => [record.id, record]))
-  };
-}
-
-function getMiniSearchIndex(records: SvedocsSearchRecord[]): MiniSearchCacheEntry {
-  const cached = miniSearchCache.get(records);
-  if (cached) return cached;
-  const entry = createMiniSearchIndex(records);
-  entry.index.addAll(records.map(toMiniSearchDocument));
-  miniSearchCache.set(records, entry);
-  return entry;
-}
-
-const preparing = new WeakMap<SvedocsSearchRecord[], Promise<void>>();
-
-/** Yield on the UI thread; Workers can build continuously without blocking input. */
-export async function prepareSearchIndex(records: SvedocsSearchRecord[], cooperative = true): Promise<void> {
-  if (miniSearchCache.has(records)) return;
-  const existing = preparing.get(records);
-  if (existing) return existing;
-  const pending = (async () => {
-    const entry = createMiniSearchIndex(records);
-    let started = performance.now();
-    for (const record of records) {
-      entry.index.add(toMiniSearchDocument(record));
-      if (cooperative && performance.now() - started >= 8) {
-        await new Promise<void>((resolve) => setTimeout(resolve, 0));
-        started = performance.now();
-      }
-    }
-    if (!miniSearchCache.has(records)) miniSearchCache.set(records, entry);
-  })();
-  preparing.set(records, pending);
-  try { await pending; } finally { preparing.delete(records); }
-}
-
-function toMiniSearchDocument(record: SvedocsSearchRecord): MiniSearchDocument {
-  return {
-    id: record.id,
-    title: record.title,
-    section: record.section ?? '',
-    url: record.url,
-    content: record.content,
-    metadataText: Object.values(record.metadata).flat().join(' '),
-    metadata: record.metadata
-  };
-}
-
-function scoreLocalSearchHit(record: SvedocsSearchRecord, score: number, normalizedQuery: string, terms: string[]): number {
-  const title = normalizeSearchText(record.title);
-  const section = normalizeSearchText(record.section ?? '');
-  const url = normalizeSearchText(record.url);
-  const sourcePath = normalizeSearchText(typeof record.metadata.sourcePath === 'string' ? record.metadata.sourcePath : '');
-  let multiplier = 1;
-  if (title === normalizedQuery || section === normalizedQuery) {
-    multiplier *= 1.6;
-  } else if (title.startsWith(normalizedQuery) || section.startsWith(normalizedQuery)) {
-    multiplier *= 1.35;
-  } else if (title.includes(normalizedQuery) || section.includes(normalizedQuery)) {
-    multiplier *= 1.2;
-  } else if (terms.length > 1 && terms.every((term) => title.includes(term) || section.includes(term))) {
-    multiplier *= 1.15;
-  }
-  if (url.includes(normalizedQuery) || sourcePath.includes(normalizedQuery)) multiplier *= 1.1;
-  return score * multiplier;
 }
 
 function readScopeParam(url: URL, key: keyof SearchScope): string | undefined {

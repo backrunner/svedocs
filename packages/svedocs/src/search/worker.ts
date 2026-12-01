@@ -11,7 +11,7 @@ scope.onmessage = (event) => {
   const message = event.data;
   if (message.type === 'records') records.push(...message.records);
   if (message.type === 'prepare') {
-    void prepareSearchIndex(records, false).then(() => scope.postMessage({ type: 'ready' }))
+    void prepareSearchIndex(records, false, message.query).then(() => scope.postMessage({ type: 'ready' }))
       .catch((error) => scope.postMessage({ type: 'error', message: String(error) }));
   }
   if (message.type === 'query') {

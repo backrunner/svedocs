@@ -109,7 +109,7 @@ test('searches beta docs and falls back Ask AI without remote bindings', async (
   await askDialog.getByRole('button', { name: 'Send' }).click();
 
   await expect(askDialog.getByText(/I found \d+ relevant sources? in this documentation/)).toBeVisible();
-  await expect(askDialog.getByRole('link', { name: 'Installation' })).toBeVisible();
+  await expect(askDialog.getByRole('link', { name: 'Create a new project' })).toHaveAttribute('href', '/docs/installation#create-a-new-project');
   await expect(askDialog.getByText(/Ask AI returned 500/)).toHaveCount(0);
 });
 

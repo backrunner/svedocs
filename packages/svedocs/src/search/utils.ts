@@ -1,6 +1,8 @@
 export function createExcerpt(content: string, query: string, terms = tokenizeSearchQuery(query)): string {
   const haystack = content.toLowerCase();
-  const index = terms.reduce((best, term) => {
+  const phrase = query.trim().toLowerCase();
+  const phraseIndex = phrase ? haystack.indexOf(phrase) : -1;
+  const index = phraseIndex >= 0 ? phraseIndex : terms.reduce((best, term) => {
     const next = haystack.indexOf(term);
     if (next < 0) return best;
     return best < 0 ? next : Math.min(best, next);
@@ -11,29 +13,18 @@ export function createExcerpt(content: string, query: string, terms = tokenizeSe
 }
 
 export function normalizeSearchText(value: string): string {
+  if (/^[\x00-\x7f]*$/.test(value)) return value.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   return value
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .normalize('NFC')
+    .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ')
     .trim();
-}
-
-export function tokenizeSearchText(value: string): string[] {
-  const normalized = normalizeSearchText(value);
-  if (!normalized) return [];
-  return normalized.split(/\s+/).flatMap(tokenizeSearchSegment);
 }
 
 export function tokenizeSearchQuery(query: string): string[] {
   return normalizeSearchText(query).split(/\s+/).filter(Boolean);
-}
-
-/** Reuse query analysis across MiniSearch passes, reranking, and result excerpts. */
-export function analyzeSearchQuery(value: string) {
-  const normalized = normalizeSearchText(value);
-  const terms = normalized.split(/\s+/).filter(Boolean);
-  return { normalized, terms, tokens: terms.flatMap(tokenizeSearchSegment) };
 }
 
 export function stringMetadata(value: unknown): string | undefined {
@@ -87,37 +78,4 @@ export function chunkArray<T>(items: T[], size: number): T[][] {
 
 export function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-function tokenizeSearchSegment(segment: string): string[] {
-  const tokens: string[] = [];
-  let run = '';
-  let runIsCjk: boolean | undefined;
-  for (const char of Array.from(segment)) {
-    const charIsCjk = isCjkSearchChar(char);
-    if (run && charIsCjk !== runIsCjk) {
-      tokens.push(...tokenizeSearchRun(run, runIsCjk === true));
-      run = '';
-    }
-    run += char;
-    runIsCjk = charIsCjk;
-  }
-  if (run) tokens.push(...tokenizeSearchRun(run, runIsCjk === true));
-  return tokens;
-}
-
-function tokenizeSearchRun(run: string, cjk: boolean): string[] {
-  if (!cjk) return [run];
-  const chars = Array.from(run);
-  const tokens = [...chars];
-  for (let size = 2; size <= Math.min(3, chars.length); size += 1) {
-    for (let index = 0; index <= chars.length - size; index += 1) {
-      tokens.push(chars.slice(index, index + size).join(''));
-    }
-  }
-  return tokens;
-}
-
-function isCjkSearchChar(value: string): boolean {
-  return /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af]/u.test(value);
 }

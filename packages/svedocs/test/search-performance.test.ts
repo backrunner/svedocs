@@ -20,6 +20,7 @@ class FakeWorker {
   onerror: (() => void) | undefined;
   records: SvedocsSearchRecord[] = [];
   queries: string[] = [];
+  prepared?: SearchWorkerRequest;
   terminated = false;
   constructor() {
     FakeWorker.instances.push(this);
@@ -28,6 +29,7 @@ class FakeWorker {
   reply(data: SearchWorkerResponse) { this.onmessage?.({ data } as MessageEvent<SearchWorkerResponse>); }
   postMessage(message: SearchWorkerRequest) {
     if (message.type === 'records') this.records.push(...message.records);
+    if (message.type === 'prepare') this.prepared = message;
     if (message.type === 'query') {
       this.queries.push(message.query.query);
       this.reply({ type: 'result', id: message.id, results: searchRecords(this.records, message.query) });
@@ -37,6 +39,25 @@ class FakeWorker {
 }
 
 describe('browser local search', () => {
+  it('prepares the first query in its actual scope and recovers both query modes after a worker failure', async () => {
+    FakeWorker.instances = [];
+    vi.stubGlobal('Worker', FakeWorker);
+    const client = createBrowserSearchAdapter();
+    try {
+      const input = { query: 'Which options configure my theme?', locale: 'en', kind: 'doc' };
+      const first = client.search(records, { ...input, signal: new AbortController().signal });
+      const worker = FakeWorker.instances[0]!;
+      await vi.waitFor(() => expect(worker.prepared).toEqual({ type: 'prepare', query: input }));
+      worker.reply({ type: 'ready' });
+      expect(await first).toEqual(searchRecords(records, input));
+      worker.onerror!();
+      for (const query of ['安装', '我应该如何安装和配置文档？']) {
+        const next = { query, locale: 'zh' };
+        expect(await client.search(records, next)).toEqual(searchRecords(records, next));
+      }
+    } finally { client.release!(); }
+  });
+
   it('shares initialization, coalesces pending queries, and releases the last consumer', async () => {
     FakeWorker.instances = [];
     vi.stubGlobal('Worker', FakeWorker);
@@ -169,4 +190,35 @@ describe('async theme controllers', () => {
     expect(get(controller.loading)).toBe(false);
     controller.destroy!();
   });
+});
+
+it('reuses a suspended worker, expires it after inactivity and releases it immediately on disposal', async () => {
+  vi.useFakeTimers();
+  FakeWorker.instances = [];
+  vi.stubGlobal('Worker', FakeWorker);
+  const client = createBrowserSearchAdapter();
+  try {
+    const first = client.search(records, { query: 'theme' });
+    await Promise.resolve();
+    const worker = FakeWorker.instances[0]!;
+    worker.reply({ type: 'ready' });
+    await first;
+    client.suspend!();
+    await vi.advanceTimersByTimeAsync(10_000);
+    await client.search(records, { query: 'configuration' });
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(FakeWorker.instances).toHaveLength(1);
+    expect(worker.terminated).toBe(false);
+    client.suspend!();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(worker.terminated).toBe(true);
+    const next = client.prepare!(records);
+    const rejected = expect(next).rejects.toMatchObject({ name: 'AbortError' });
+    client.release!();
+    await rejected;
+    expect(FakeWorker.instances[1]!.terminated).toBe(true);
+  } finally {
+    client.release!();
+    vi.useRealTimers();
+  }
 });
