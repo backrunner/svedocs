@@ -1,0 +1,37 @@
+locale	query	expected_url
+en	How can I tell which articles still only exist in one language?	/docs/configuration/i18n#check-translation-coverage
+zh	怎么找出还有哪些文章漏掉了外文版？	/docs/zh/configuration/i18n#检查翻译覆盖率
+en	Can the next article appear instantly without fading in when I click a link?	/docs/configuration/theme#page-transitions
+zh	点开下一篇时我想直接看到正文，能把渐显关掉吗？	/docs/zh/configuration/theme#页面过渡
+en	One visitor keeps asking the assistant questions and burns through my quota. How do I cap them?	/docs/integrations/search-ai#rate-limits
+zh	有人一直向助手提问，把我的额度刷光了，能限制每个人的次数吗？	/docs/zh/integrations/search-ai#限流
+en	How do I tip off search engines that I just published a new article?	/docs/integrations/analytics-ads-indexnow#indexnow-after-deployment
+zh	发了新文章后，怎么主动告诉搜索引擎来收录？	/docs/zh/integrations/analytics-ads-indexnow#部署后通知-indexnow
+en	Where can I set the main color of the docs to match our company logo?	/docs/configuration/theme#palette
+zh	我想把全站的主色换成公司标志的颜色，改哪里？	/docs/zh/configuration/theme#调色板
+en	How do I show which lines of a code sample were removed and which ones replaced them?	/docs/writing/content#diff-blocks
+zh	教程的代码示例里，想让读者一眼看出删了哪行、又加了哪行。	/docs/zh/writing/content#差异对比
+en	My host only serves files from a folder and cannot run a server. Which output should I produce?	/docs/configuration#build-modes
+zh	我的空间只能上传文件，跑不了服务端程序，站点该怎么打包？	/docs/zh/configuration#构建模式
+en	When a chat gets really long, which earlier turns are still sent along with the next question?	/docs/integrations/search-ai#long-conversations-and-retrieval-context
+zh	跟助手聊了几十轮以后，再追问时它会带上前面哪几轮？	/docs/zh/integrations/search-ai#长对话与检索上下文
+en	A reader following a link should stay in the language they picked. How is that handled?	/docs/configuration/i18n#locale-aware-links
+zh	读者点文章里的链接时，怎样让他继续看自己选的那种语言？	/docs/zh/configuration/i18n#自动匹配多语言链接
+en	How can I put the getting started article ahead of the other items in the left menu?	/docs/writing#navigation-and-ordering
+zh	我想让入门那篇在左边的菜单里排第一，应该怎么调？	/docs/zh/writing#导航和排序
+en	Can I get rid of the animated grid and corner marks around an article?	/docs/configuration/theme#reading-style
+zh	文章周围那圈装饰和会动的网格能一起关掉吗？	/docs/zh/configuration/theme#阅读样式
+en	I want the picture people see when sharing a link to be a file I generate before uploading the site.	/docs/integrations/seo-og#build-time-og-assets
+zh	分享链接时展示的封面图，我想在上传网站前就生成好文件。	/docs/zh/integrations/seo-og#构建期-og-资源
+en	How can a bot receive Markdown at the very same address that shows a normal webpage to a person?	/docs/integrations/agent-interface#agent-negotiation-ssr
+zh	怎么让机器人和人打开同一个地址，前者拿到 Markdown，后者看到网页？	/docs/zh/integrations/agent-interface#agent-协商ssr
+en	The articles are translated. Where do I change the words on buttons and in the top menu for each language?	/docs/configuration/i18n#localize-the-shell
+zh	正文已经译好了，各种按钮和顶栏菜单的文字要在哪里翻译？	/docs/zh/configuration/i18n#本地化站点外壳
+en	Do the navigation links work for a crawler that never executes any scripts?	/docs/integrations/seo-og#crawling-without-javascript
+zh	爬虫完全不执行脚本，还能沿着导航链接读到其他文章吗？	/docs/zh/integrations/seo-og#禁用-javascript-时抓取
+en	Can I show a filename above a code example and draw attention to one particular line?	/docs/writing/content#code-blocks
+zh	怎么在示例上方写出文件名，同时把其中一行标亮？	/docs/zh/writing/content#代码块
+en	Which component provides the floating controls to jump back to the top and ask the assistant?	/docs/reference/theme-components#pagetools
+zh	文章边上那组可以回到顶端、也能打开助手的悬浮按钮是哪个组件？	/docs/zh/reference/theme-components#pagetools
+en	Every visitor receives the same rendered HTML. How can an edge node reuse that response for the next visitor?	/docs/integrations/cloudflare#cache-public-ssr-pages
+zh	每个人看到的 HTML 都相同，怎么让边缘节点复用上一位访客拿到的整页响应？	/docs/zh/integrations/cloudflare#缓存公开的-ssr-页面

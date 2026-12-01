@@ -6,7 +6,7 @@ order: 2
 
 # 搜索和 Ask AI
 
-svedocs 会为每个页面和章节生成搜索记录。本地 MiniSearch、Algolia、Typesense、Cloudflare 索引和 Ask AI 引用都可以直接使用这些记录。
+svedocs 会为每个页面和章节生成搜索记录。本地搜索、Algolia、Typesense、Cloudflare 索引和 Ask AI 引用都可以直接使用这些记录。
 
 ## 运行时路由
 
@@ -23,7 +23,7 @@ export const GET = ({ request }) => {
 };
 ```
 
-生成模板默认使用这条运行时路由。它会读取 `svedocs.config.ts`，选择 `local`、`algolia`、`typesense` 或 `cloudflare-ai-search`。缺少凭据或绑定时，路由会改用本地 MiniSearch。
+生成模板默认使用这条运行时路由。它会读取 `svedocs.config.ts`，选择 `local`、`algolia`、`typesense` 或 `cloudflare-ai-search`。缺少凭据或绑定时，路由会改用本地搜索。
 
 ```ts title="src/routes/api/ask/+server.ts"
 import { createConfiguredAskResponse, createMemoryRateLimiter } from 'svedocs/ai';
@@ -45,7 +45,13 @@ export const POST = ({ request }) => {
 
 ## 本地搜索
 
-本地搜索不依赖外部服务。MiniSearch 会根据标题、章节、路径、正文和元数据对结果排序；`locale` 和 `kind` 查询参数可以进一步限制结果范围。
+本地搜索直接使用生成的索引文件。`locale` 和 `kind` 查询参数可以限定参与排序的记录范围。
+
+打开默认搜索框时，浏览器只读取一小份推荐页面摘要。首次输入查询时再加载当前语言的全文记录。`search.scope: 'all'` 会搜索所有语言。浏览器在 Worker 中建立索引，短时间内重新打开搜索框可以复用它。静态托管即可提供这些文件。
+
+输入完整页面标题可以直达页面，输入完整章节标题可以跳到对应锚点。MiniSearch 也支持前缀、拼写纠错和驼峰标识符中的单词。中日韩文本可以直接连续输入。
+
+输入完整问句时，搜索会根据词语在当前文档中的出现频率排序。词语出现在章节标题里，权重高于出现在正文里。整页和章节共有的段落会归到对应章节，方便直接跳转。记录加载完成后也可离线查询。
 
 ```txt
 /api/search?q=cloudflare&locale=zh
@@ -61,7 +67,7 @@ export const POST = ({ request }) => {
 
 ## Cloudflare AI Search
 
-这项集成支持当前的 `ai_search` 和 `ai_search_namespaces` 绑定。它需要主动开启，新站点默认使用本地 MiniSearch。
+这项集成支持当前的 `ai_search` 和 `ai_search_namespaces` 绑定。新站点默认使用本地搜索。
 
 ## 索引
 

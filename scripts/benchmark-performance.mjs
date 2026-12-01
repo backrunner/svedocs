@@ -12,6 +12,7 @@ import { chromium } from '@playwright/test';
 import { build, loadConfigFromFile } from 'vite';
 import { loadSvedocsContent } from '../packages/svedocs/dist/core.js';
 import { searchRecords } from '../packages/svedocs/dist/search/local.js';
+import { normalizeSearchText } from '../packages/svedocs/dist/search/utils.js';
 import { createContentSession } from '../packages/svedocs/dist/core/content-cache.js';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -51,14 +52,62 @@ try {
     after.push(performance.now() - started);
     assert.deepEqual(manifest, reference);
   }
-  const queries = ['configuration', 'configuration theme', '安装', '安装 配置', 'API配置', 'café', 'svédocs', 'beta channel', '主题', '配置主题', '文档 search'];
-  for (const query of queries) {
-    for (const locale of [undefined, 'en', 'zh']) {
-      const input = { query, locale, limit: 8 };
-      assert.deepEqual(searchRecords(manifest.search, input), originalSearch.searchRecords(manifest.search, input));
+  // Use labeled destinations: relevance changes intentionally alter scores and result order.
+  const ranking = { pages: { queries: 0, beforeTop1: 0, afterTop1: 0 }, sections: { queries: 0, beforeTop1: 0, afterTop1: 0 } };
+  for (const [locale, rows] of Map.groupBy(manifest.search, (record) => record.metadata.locale)) {
+    const byLabel = Map.groupBy(rows, (record) => normalizeSearchText(record.section || record.title));
+    for (const targets of byLabel.values()) {
+      if (targets.length !== 1) continue;
+      const [target] = targets;
+      const metric = target.section ? ranking.sections : ranking.pages;
+      const input = { query: target.section || target.title, locale, limit: 1 };
+      metric.queries++;
+      if (originalSearch.searchRecords(manifest.search, input)[0]?.id === target.id) metric.beforeTop1++;
+      if (searchRecords(rows, input)[0]?.id === target.id) metric.afterTop1++;
     }
   }
-  report.searchRanking = { referenceComparisons: queries.length * 3, identical: true };
+  for (const metric of Object.values(ranking)) assert.equal(metric.afterTop1, metric.queries);
+  report.searchRanking = ranking;
+  const questions = await readFile(path.join(root, 'scripts/fixtures/search-questions.tsv'), 'utf8');
+  report.searchQuestions = {};
+  for (const line of questions.trimEnd().split('\n').slice(1)) {
+    const [locale, query, target] = line.split('\t');
+    assert(manifest.search.some(record => record.metadata.locale === locale && record.url === target), target);
+    const metric = report.searchQuestions[locale] ??= { queries: 0, beforeTop1: 0, beforeTop3: 0, afterTop1: 0, afterTop3: 0 };
+    metric.queries++;
+    for (const [prefix, search] of [['before', originalSearch.searchRecords], ['after', searchRecords]]) {
+      const hits = search(manifest.search, { locale, query, limit: 3 });
+      if (hits[0]?.url === target) metric[prefix + 'Top1']++;
+      if (hits.some(hit => hit.url === target)) metric[prefix + 'Top3']++;
+    }
+  }
+  const warmQueries = {
+    en: ['configuration', 'local search', 'theme', 'agent handle', 'install', 'rate limits', 'ai_search_namespaces', 'configuraton', 'How do I set the main color?'],
+    zh: ['配置', '本地搜索', '主题', '运行时路由', '安装', '限流', 'ai_search_namespaces', '本地搜索怎么用', '怎么修改全站的主色？']
+  };
+  const shards = Map.groupBy(manifest.search, record => record.metadata.locale);
+  const warmTimes = { baseline: [], current: [], shard: [] };
+  for (let pass = 0; pass <= 30; pass++) {
+    for (const [locale, queries] of Object.entries(warmQueries)) {
+      const methods = [
+        ['baseline', originalSearch.searchRecords, manifest.search],
+        ['current', searchRecords, manifest.search],
+        ['shard', searchRecords, shards.get(locale)]
+      ];
+      for (const query of queries) {
+        for (let i = 0; i < methods.length; i++) {
+          const [name, search, rows] = methods[(i + pass) % methods.length];
+          const start = performance.now();
+          search(rows, { query, locale, limit: 8 });
+          if (pass) warmTimes[name].push(performance.now() - start);
+        }
+      }
+    }
+  }
+  report.warmSearch = Object.fromEntries(Object.entries(warmTimes).map(([name, times]) => {
+    times.sort((a, b) => a - b);
+    return [name, { samples: times.length, medianMs: median(times), p95Ms: times[Math.ceil(times.length * 0.95) - 1] }];
+  }));
   const projectRoot = path.join(temporary, 'project');
   await cp(path.join(root, 'apps/site/content'), path.join(projectRoot, 'content'), { recursive: true });
   await symlink(path.join(root, 'apps/site/static'), path.join(projectRoot, 'static'), 'dir');
@@ -94,7 +143,7 @@ try {
     const origin = process.argv[urlIndex + 1];
     const clientRoot = path.join(root, 'apps/site/.svelte-kit/output/client');
     const vite = JSON.parse(await readFile(path.join(clientRoot, '.vite/manifest.json'), 'utf8'));
-    const searchFiles = Object.values(vite).filter((entry) => entry.name === 'search' || entry.name === 'local').map((entry) => entry.file);
+    const searchFiles = Object.entries(vite).filter(([id, entry]) => id.startsWith('virtual:svedocs/search') || entry.name === 'local').map(([, entry]) => entry.file);
     const workerFile = (await readdir(clientRoot, { recursive: true })).find((file) => /worker-[^/]+\.js$/.test(file));
     assert(workerFile, 'Build the official site before measuring browser search');
     const baselineBundle = await build({
@@ -199,8 +248,9 @@ try {
       }
     } finally { await browser.close(); }
   }
-  await mkdir(path.join(root, 'artifacts'), { recursive: true });
-  await writeFile(path.join(root, 'artifacts/performance.json'), JSON.stringify(report, null, 2) + '\n');
+  const reportPath = process.env.SVEDOCS_BENCH_OUTPUT ?? path.join(root, 'artifacts/performance.json');
+  await mkdir(path.dirname(reportPath), { recursive: true });
+  await writeFile(reportPath, JSON.stringify(report, null, 2) + '\n');
   console.log(JSON.stringify(report, null, 2));
 } finally {
   await rm(temporary, { recursive: true, force: true });

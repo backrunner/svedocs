@@ -6,7 +6,7 @@ order: 2
 
 # Search and Ask AI
 
-svedocs creates search records for each page and section. Local MiniSearch, Algolia, Typesense, Cloudflare indexing, and Ask AI citations can all work from those records.
+svedocs creates search records for each page and section. Local search, Algolia, Typesense, Cloudflare indexing, and Ask AI citations can all work from those records.
 
 ## Runtime routes
 
@@ -23,7 +23,7 @@ export const GET = ({ request }) => {
 };
 ```
 
-Generated templates use this runtime route. It reads `svedocs.config.ts` and selects `local`, `algolia`, `typesense`, or `cloudflare-ai-search`. If credentials or bindings are missing, the route uses local MiniSearch instead.
+Generated templates use this runtime route. It reads `svedocs.config.ts` and selects `local`, `algolia`, `typesense`, or `cloudflare-ai-search`. If credentials or bindings are missing, the route uses local search.
 
 ```ts title="src/routes/api/ask/+server.ts"
 import { createConfiguredAskResponse, createMemoryRateLimiter } from 'svedocs/ai';
@@ -45,7 +45,13 @@ export const POST = ({ request }) => {
 
 ## Local search
 
-Local search requires no external service. MiniSearch ranks matches from titles, sections, paths, body content, and metadata. Use the `locale` and `kind` query parameters to limit the results.
+Local search runs on the generated files. Use the `locale` and `kind` query parameters to limit the records used for ranking.
+
+The default dialog opens with a small file of page suggestions. Typing the first query loads the full-text records for the current language. With `search.scope: 'all'`, it searches every language. The browser builds the index in a Worker and briefly reuses it if you reopen the dialog. Static sites can serve these files directly.
+
+An exact page title opens the page, and an exact section heading links to its anchor. MiniSearch also matches prefixes, misspellings, and words inside a camelCase identifier. Chinese, Japanese, and Korean text can be searched without spaces.
+
+For a full question, the index ranks words by their frequency in the selected documents. A match in a section heading carries more weight than the same word in its body. Text shared by a page and its sections points readers to the matching section. This works offline once the records are loaded.
 
 ```txt
 /api/search?q=cloudflare&locale=zh
@@ -61,7 +67,7 @@ Set `search.provider = 'typesense'` and provide `TYPESENSE_HOST`, `TYPESENSE_SEA
 
 ## Cloudflare AI Search
 
-This integration supports the current `ai_search` and `ai_search_namespaces` bindings. It is opt-in; new sites use local MiniSearch.
+This integration supports the current `ai_search` and `ai_search_namespaces` bindings. New sites use local search by default.
 
 ## Indexing
 
