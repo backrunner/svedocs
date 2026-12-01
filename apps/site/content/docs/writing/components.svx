@@ -15,7 +15,7 @@ Use `.svx` or `.mdx` when a documentation page needs live Svelte components. The
 ## Interactive authoring
 
 <Callout tone="edge">
-  Components can be injected by the `svedocs()` Vite plugin and used directly in authoring files.
+  Components can be injected by the <code>svedocs()</code> Vite plugin and used directly in authoring files.
 </Callout>
 
 <button class="sd-button" type="button" on:click={() => (target = target === 'SvelteKit' ? 'Cloudflare' : 'SvelteKit')}>

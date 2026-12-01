@@ -65,7 +65,7 @@ pnpm create svedocs my-docs --template cloudflare
 | --- | --- |
 | `SVEDOCS_TEMPLATE_SOURCE=bundled` | 强制使用 CLI 内置模板。 |
 | `SVEDOCS_TEMPLATE_SOURCE=github` | 必须从 GitHub 拉取，失败时不回退。 |
-| `SVEDOCS_TEMPLATE_REF=<branch|tag|sha>` | 固定远程模板版本。 |
+| `SVEDOCS_TEMPLATE_REF=<branch\|tag\|sha>` | 固定远程模板版本。 |
 | `SVEDOCS_TEMPLATE_REPOSITORY=<owner/repo>` | 从其他仓库拉取模板。 |
 
 ## 接入已有应用

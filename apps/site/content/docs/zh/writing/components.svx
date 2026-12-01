@@ -15,7 +15,7 @@ order: 3
 ## 交互式写作
 
 <Callout tone="edge">
-  组件可以通过 `svedocs()` Vite 插件注入，并直接在文档文件里使用。
+  组件可以通过 <code>svedocs()</code> Vite 插件注入，并直接在文档文件里使用。
 </Callout>
 
 <button class="sd-button" type="button" on:click={() => (target = target === 'SvelteKit' ? 'Cloudflare' : 'SvelteKit')}>

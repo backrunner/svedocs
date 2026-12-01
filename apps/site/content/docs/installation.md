@@ -65,7 +65,7 @@ Remote template behavior can be controlled with environment variables:
 | --- | --- |
 | `SVEDOCS_TEMPLATE_SOURCE=bundled` | Force the CLI-bundled template copy. |
 | `SVEDOCS_TEMPLATE_SOURCE=github` | Require GitHub and fail instead of falling back. |
-| `SVEDOCS_TEMPLATE_REF=<branch|tag|sha>` | Pin a remote template version. |
+| `SVEDOCS_TEMPLATE_REF=<branch\|tag\|sha>` | Pin a remote template version. |
 | `SVEDOCS_TEMPLATE_REPOSITORY=<owner/repo>` | Fetch templates from a different repository. |
 
 ## Add svedocs to an existing app
