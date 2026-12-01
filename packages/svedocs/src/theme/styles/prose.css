@@ -40,30 +40,54 @@
   line-height: 1.16;
 }
 
+.sd-prose h1:where(:not(.not-prose, .not-prose *)),
+.sd-prose h2:where(:not(.not-prose, .not-prose *)),
+.sd-prose h3:where(:not(.not-prose, .not-prose *)),
+.sd-prose h4:where(:not(.not-prose, .not-prose *)) {
+  text-wrap: balance;
+}
+
 .sd-prose h1:where(:not(.not-prose, .not-prose *)) {
   margin: 0 0 1rem;
   font-size: clamp(2rem, 5vw, 3.7rem);
 }
 
-.sd-prose h2:where(:not(.not-prose, .not-prose *)),
-.sd-prose h3:where(:not(.not-prose, .not-prose *)),
-.sd-prose h4:where(:not(.not-prose, .not-prose *)) {
-  margin: 2.6rem 0 0;
-}
-
 .sd-prose h2:where(:not(.not-prose, .not-prose *)) {
+  margin: 2.6rem 0 0;
   padding-top: 1.2rem;
   border-top: 1px solid var(--sd-line);
   font-size: clamp(1.55rem, 3vw, 2rem);
 }
 
 .sd-prose h3:where(:not(.not-prose, .not-prose *)) {
+  margin: 1.9rem 0 0;
   font-size: 1.28rem;
 }
 
+.sd-prose h2:where(:not(.not-prose, .not-prose *)) + h3:where(:not(.not-prose, .not-prose *)) {
+  margin-top: 1.15rem;
+}
+
 .sd-prose h4:where(:not(.not-prose, .not-prose *)) {
+  margin: 1.4rem 0 0;
   color: color-mix(in srgb, var(--sd-ink) 88%, var(--sd-muted));
   font-size: 1.08rem;
+}
+
+.sd-prose h3:where(:not(.not-prose, .not-prose *)) + h4:where(:not(.not-prose, .not-prose *)) {
+  margin-top: .95rem;
+}
+
+.sd-prose > :is(h2:first-child, hr:first-child + h2):where(:not(.not-prose, .not-prose *)) {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.sd-prose > hr:first-child:where(:not(.not-prose, .not-prose *)),
+.sd-doc:has(> .sd-doc-footer) .sd-prose > hr:last-child:where(:not(.not-prose, .not-prose *)),
+.sd-prose hr:where(:not(.not-prose, .not-prose *)):has(+ :is(h2, hr):where(:not(.not-prose, .not-prose *))) {
+  display: none;
 }
 
 .sd-prose h5:where(:not(.not-prose, .not-prose *)),

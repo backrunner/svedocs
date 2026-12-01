@@ -8,6 +8,7 @@ import { rehypeCodeBlocks, remarkSvedocsCodeBlocks, type SvedocsMarkdownMessages
 import { rehypeSvedocsHeadingAnchors } from './mdx/headings.js';
 import { rehypeSvedocsLinks } from './mdx/links.js';
 import { rehypeSvedocsImages, type SvedocsImageOptimizationOptions } from './mdx/images.js';
+import { rehypeSvedocsTables } from './mdx/tables.js';
 
 export const svedocsContentExtensions = ['.md', '.mdx', '.svx'] as const;
 export const svedocsSvelteExtensions = ['.svelte', ...svedocsContentExtensions] as const;
@@ -75,6 +76,7 @@ export function createSvedocsMdsvexOptions(
       rehypeKatex,
       [rehypeSvedocsLinks, { resolveHref: svedocsOptions.resolveHref }],
       rehypeCodeBlocks,
+      rehypeSvedocsTables,
       ...((options.rehypePlugins ?? []) as any[]),
       ...(svedocsOptions.imageOptimization
         ? [[rehypeSvedocsImages, svedocsOptions.imageOptimization]]

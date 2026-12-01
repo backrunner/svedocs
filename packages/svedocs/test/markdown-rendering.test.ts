@@ -26,4 +26,12 @@ describe('Markdown rendering', () => {
     expect(component?.code).toMatch(token);
     expect(compact.codeBlocks).toEqual(custom.codeBlocks);
   });
+
+  it('wraps GFM tables in a horizontal scroll container', async () => {
+    const source = '| Name | Role |\n| --- | --- |\n| `row` | Layout |';
+    const compiled = await compileMarkdown(source);
+    const component = await svedocsPreprocess().markup({ content: source, filename: 'table.svx' });
+    expect(compiled.html).toContain('<div class="sd-table-scroll"><table>');
+    expect(component?.code).toContain('<div class="sd-table-scroll"><table>');
+  });
 });

@@ -160,7 +160,8 @@
 
 .sd-doc h1:where(:not(.not-prose, .not-prose *)) {
   margin: .45rem 0 0;
-  max-width: 14ch;
+  max-width: none;
+  text-wrap: balance;
   font-family: var(--font-sans);
   font-size: clamp(2rem, 4.2vw, 3.65rem);
   font-weight: 640;

@@ -51,6 +51,17 @@ describe('theme styles', () => {
     expect(styles).toContain('transform: translate(-50%, calc(-50% - 8px)) scale(.985);');
     expect(styles).toContain('transform: translate(-50%, -50%) scale(1);');
   });
+
+  it('suppresses duplicate dividers and keeps table layouts full-width without vertical scroll traps', async () => {
+    const styles = await readStyles(new URL('../src/theme/styles.css', import.meta.url));
+
+    expect(styles).toContain('.sd-prose > :is(h2:first-child, hr:first-child + h2):where(:not(.not-prose, .not-prose *))');
+    expect(styles).toContain('.sd-prose hr:where(:not(.not-prose, .not-prose *)):has(+ :is(h2, hr):where(:not(.not-prose, .not-prose *)))');
+    expect(styles).toContain('.sd-prose .sd-table-scroll > table:where(:not(.not-prose, .not-prose *))');
+    expect(styles).toContain('.sd-prose .sd-table-scroll:has(> table[data-sd-frame="none"])');
+    expect(styles).toContain('display: table;');
+    expect(styles).not.toContain('max-height: min(32rem, 72vh)');
+  });
 });
 
 async function readStyles(url: URL): Promise<string> {

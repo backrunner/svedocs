@@ -14,6 +14,7 @@ import { createDiffRows, createDiffSplitRows } from './diff.js';
 import { rehypeSvedocsHeadingAnchors } from './headings.js';
 import { rehypeSvedocsLinks } from './links.js';
 import { rehypeSvedocsImages, type SvedocsImageOptimizationOptions } from './images.js';
+import { rehypeSvedocsTables } from './tables.js';
 import { markdownToPlainText } from './utils.js';
 
 export interface CompiledMarkdown {
@@ -88,6 +89,7 @@ export async function compileMarkdownWithAst(markdown: string, options: CompileM
   }
 
   htmlProcessor.use(rehypeCodeBlocks);
+  htmlProcessor.use(rehypeSvedocsTables);
   if (options.imageOptimization) {
     htmlProcessor.use(rehypeSvedocsImages, options.imageOptimization);
   }

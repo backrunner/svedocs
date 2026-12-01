@@ -71,28 +71,32 @@
   {#if context && adPlacements && adPlacements.articleBottom}
     <GoogleAd config={context.config} name={adPlacements.articleBottom} routeKey={page.routePath} />
   {/if}
-  <footer class="sd-doc-footer">
-    <div class="sd-doc-meta">
-      {#if updatedTime}
-        <span>{t('article.updated', { date: new Date(updatedTime).toLocaleDateString(context?.languageTag) })}</span>
+  {#if updatedTime || page.editUrl || page.prev || page.next}
+    <footer class="sd-doc-footer">
+      {#if updatedTime || page.editUrl}
+        <div class="sd-doc-meta">
+          {#if updatedTime}
+            <span>{t('article.updated', { date: new Date(updatedTime).toLocaleDateString(context?.languageTag) })}</span>
+          {/if}
+          {#if page.editUrl}
+            <a href={page.editUrl}>{t('article.edit')}</a>
+          {/if}
+        </div>
       {/if}
-      {#if page.editUrl}
-        <a href={page.editUrl}>{t('article.edit')}</a>
+      {#if page.prev}
+        <a class="sd-prev-next" data-direction="prev" href={page.prev.path}>
+          <span><i aria-hidden="true"></i>{t('article.previous')}</span>
+          <strong>{page.prev.title}</strong>
+          <em class="sd-prev-next-arrow" aria-hidden="true">←</em>
+        </a>
       {/if}
-    </div>
-    {#if page.prev}
-      <a class="sd-prev-next" data-direction="prev" href={page.prev.path}>
-        <span><i aria-hidden="true"></i>{t('article.previous')}</span>
-        <strong>{page.prev.title}</strong>
-        <em class="sd-prev-next-arrow" aria-hidden="true">←</em>
-      </a>
-    {/if}
-    {#if page.next}
-      <a class="sd-prev-next" data-direction="next" href={page.next.path} use:preloadNext={page.next.path}>
-        <span>{t('article.next')}<i aria-hidden="true"></i></span>
-        <strong>{page.next.title}</strong>
-        <em class="sd-prev-next-arrow" aria-hidden="true">→</em>
-      </a>
-    {/if}
-  </footer>
+      {#if page.next}
+        <a class="sd-prev-next" data-direction="next" href={page.next.path} use:preloadNext={page.next.path}>
+          <span>{t('article.next')}<i aria-hidden="true"></i></span>
+          <strong>{page.next.title}</strong>
+          <em class="sd-prev-next-arrow" aria-hidden="true">→</em>
+        </a>
+      {/if}
+    </footer>
+  {/if}
 </article>
