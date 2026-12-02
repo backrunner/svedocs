@@ -57,6 +57,9 @@ Do not write resolved defaults back into project config unless the project needs
 `theme` accepts:
 
 - `defaultMode: 'light' | 'dark' | 'system'`
+- `readingStyle: 'decorated' | 'plain'`
+- `pageTransition: boolean`
+- `mobileMenuTransition: boolean`
 - `palette.accent` and `palette.neutral` as built-in names or CSS colors
 - `fonts.sans`, `fonts.mono`, `fonts.display`
 - `radius`

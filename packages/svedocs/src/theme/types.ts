@@ -11,7 +11,7 @@ import type {
   SvedocsTranslate,
   SvedocsTreeItem
 } from '../core/types.js';
-import type { SearchScope } from '../search/types.js';
+import type { SearchResult, SearchScope } from '../search/types.js';
 
 export type SvedocsContentComponent = Component | undefined;
 export type SvedocsThemeSurface = 'home' | 'reading';
@@ -244,6 +244,26 @@ export interface SvedocsTocProps {
   context?: SvedocsThemeContext | undefined;
 }
 
+export interface SvedocsSearchPopupProps {
+  open: boolean;
+  query: string;
+  activeIndex: number;
+  results: SearchResult[];
+  loading: boolean;
+  loadingVisible: boolean;
+  remoteStatus: 'idle' | 'loading' | 'ready' | 'error';
+  remoteError: string;
+  recordsStatus: 'idle' | 'loading' | 'ready' | 'error';
+  usingLocal: boolean;
+  controller: SvedocsSearchController;
+  context?: SvedocsThemeContext | undefined;
+  framed?: boolean;
+  smoothResize?: boolean;
+  class?: string;
+  onClose: () => void;
+  onSelect?: ((result: SearchResult) => void) | undefined;
+}
+
 export interface SvedocsSearchProps {
   records?: SvedocsSearchRecord[];
   loadRecords?: SvedocsRecordLoader | undefined;
@@ -253,6 +273,10 @@ export interface SvedocsSearchProps {
   buildMode?: SvedocsResolvedConfig['build']['mode'] | string;
   controller?: SvedocsSearchController;
   context?: SvedocsThemeContext | undefined;
+  themeComponents?: Partial<SvedocsThemeComponentMap>;
+  framed?: boolean;
+  popupClass?: string;
+  smoothResize?: boolean;
 }
 
 export interface SvedocsAskAiProps {
@@ -316,6 +340,8 @@ export interface SvedocsThemeComponentMap {
   Article: Component<SvedocsArticleProps>;
   Toc: Component<SvedocsTocProps>;
   Search: Component<SvedocsSearchProps>;
+  /** Optional so existing complete theme maps remain compatible. */
+  SearchPopup?: Component<SvedocsSearchPopupProps>;
   AskAi: Component<SvedocsAskAiProps>;
   Footer: Component<SvedocsFooterProps>;
   FooterLinks: Component<SvedocsFooterLinksProps>;

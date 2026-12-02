@@ -26,6 +26,26 @@
   --sd-scrollbar-thumb: color-mix(in srgb, var(--sd-ink) 30%, transparent);
   --sd-scrollbar-thumb-hover: color-mix(in srgb, var(--sd-accent) 62%, var(--sd-ink));
   --sd-scrollbar-track: transparent;
+  --sd-mobile-menu-duration: 200ms;
+  --sd-mobile-menu-close-duration: 160ms;
+  --sd-mobile-menu-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  --sd-mobile-menu-close-easing: var(--sd-mobile-menu-easing);
+  --sd-mobile-menu-offset: 6px;
+  --sd-mobile-menu-max-height: calc(100dvh - 64px);
+  --sd-mobile-toc-duration: var(--sd-mobile-menu-duration);
+  --sd-mobile-toc-close-duration: var(--sd-mobile-menu-close-duration);
+  --sd-mobile-toc-easing: var(--sd-mobile-menu-easing);
+  --sd-search-width: min(44rem, calc(100vw - 2rem));
+  --sd-search-max-height: min(32rem, 70vh);
+  --sd-search-top: 50%;
+  --sd-search-left: 50%;
+  --sd-search-transform: translate(-50%, -50%);
+  --sd-search-backdrop-blur: 8px;
+  --sd-search-duration: 160ms;
+  --sd-search-close-duration: 130ms;
+  --sd-search-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  --sd-search-offset-y: -8px;
+  --sd-search-scale-from: 0.985;
 }
 
 :root[data-theme="dark"],

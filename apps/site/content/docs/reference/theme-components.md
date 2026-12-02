@@ -2,7 +2,7 @@
 title: Theme components
 description: Look up props, responsibilities, and headless controllers for replaceable svedocs theme components.
 order: 4
-updatedTime: 2026-10-05
+updatedTime: 2026-12-02
 ---
 
 # Theme components
@@ -93,6 +93,7 @@ The map type is:
 | `Article` | `Article` | `SvedocsArticleProps` |
 | `Toc` | `TableOfContents` | `SvedocsTocProps` |
 | `Search` | `SearchDialog` | `SvedocsSearchProps` |
+| `SearchPopup` | `SearchPopup` | `SvedocsSearchPopupProps` |
 | `AskAi` | `AskAiPanel` | `SvedocsAskAiProps` |
 | `Footer` | `Footer` | `SvedocsFooterProps` |
 | `FooterLinks` | `FooterLinks` | `SvedocsFooterLinksProps` |
@@ -108,7 +109,7 @@ See [SEO and OG](/docs/integrations/seo-og).
 
 ## Frame props
 
-`Article`, `PageShell` and the directly exported `CodeBlock` accept `framed?: boolean`, defaulting to `true`. Pass `false` when the wrapper owns the frame; it removes only that component’s border, shadow and article corner marks. The prop also applies to PageShell error panels. Child controls and content code blocks retain independent frames. Use `not-prose` to isolate custom content from default typography; see [Theme](/docs/configuration/theme).
+`Article`, `PageShell`, `SearchPopup` and the directly exported `CodeBlock` accept `framed?: boolean`, defaulting to `true`. Pass `false` when the wrapper owns the frame; it removes only that component’s border, shadow and article corner marks. The prop also applies to PageShell error panels. Child controls and content code blocks retain independent frames. Use `not-prose` to isolate custom content from default typography; see [Theme](/docs/configuration/theme).
 
 ## Shared context
 
@@ -391,6 +392,33 @@ The default search also listens for `window` event `svedocs:open-search`, which 
 
 On desktop and mobile, the default dialog closes with its close button, a click or tap on the backdrop outside the dialog, or Escape. Focus returns to the control that opened it. The close button label is localized through `search.close`.
 
+## SearchPopup
+
+`SearchPopup` renders only the modal `<dialog>` popup used by `SearchDialog`. Register `theme.components.SearchPopup` in the `svedocs()` Vite plugin to customize or wrap the popup without reimplementing the desktop trigger, mobile search button, `Cmd+K` / `Ctrl+K` shortcut, `svedocs:open-search` listener, or focus restoration.
+
+`SearchPopup` receives `SvedocsSearchPopupProps` (`open`, `query`, `activeIndex`, `results`, `loading`, `loadingVisible`, `remoteStatus`, `remoteError`, `recordsStatus`, `usingLocal`, `controller`, `context`, `framed`, `smoothResize`, `class`, `onClose`, `onSelect`) and exposes named slots: `header`, `before-results`, `result`, `empty`, and `footer`.
+
+```svelte title="src/lib/theme/SearchPopup.svelte"
+<script lang="ts">
+  import { SearchPopup } from 'svedocs/theme';
+  import type { SvedocsSearchPopupProps } from 'svedocs/theme/types';
+
+  let props: SvedocsSearchPopupProps = $props();
+</script>
+
+<SearchPopup {...props} framed={false} class="custom-search-popup">
+  <div slot="before-results" let:query>
+    {query ? `Matches for "${query}"` : 'Quick picks'}
+  </div>
+  <div slot="footer" let:results let:close>
+    <span>{results.length} results</span>
+    <button type="button" onclick={close}>Close</button>
+  </div>
+</SearchPopup>
+```
+
+You can also reposition or restyle the popup with CSS custom properties (`--sd-search-top`, `--sd-search-left`, `--sd-search-transform`, `--sd-search-width`, `--sd-search-max-height`, `--sd-search-radius`, `--sd-search-bg`, `--sd-search-border-color`, `--sd-search-shadow`, `--sd-search-backdrop-bg`, `--sd-search-backdrop-blur`, `--sd-search-duration`, `--sd-search-close-duration`, `--sd-search-easing`, `--sd-search-offset-y`, `--sd-search-scale-from`) and `data-state="open" | "closing"` hooks.
+
 ## AskAi
 
 `AskAi` renders the Ask AI panel. The behavior lives in `createAskAiController`.
@@ -467,6 +495,11 @@ Use `LocalizedLink` with a `SvedocsThemeContext` when a custom Svelte component 
 | `createPageToolsController(config)` | Floating tool visibility, Ask AI trigger, and back-to-top behavior. |
 | `copyTextToClipboard(source)` | Raw clipboard helper. |
 | `copyCodeToClipboard(button, source, copiedLabel?, idleLabel?)` | Default code-copy button state helper. |
+| `portal(node, target?)` | Mounts a popup or panel outside clipped ancestors. |
+| `lockDocumentScroll()` | Reference-counted document scroll lock for modal overlays. |
+| `dialogBehavior(node, options)` | Top-layer `<dialog>` lifecycle, backdrop dismiss, Escape, and exit fallback. |
+| `isComposingKey(event)` | Detects active IME composition on `keydown`. |
+| `smoothSearchSize(node, options?)` | Smooth height animation when search results expand or shrink. |
 
 ## Styling contract
 

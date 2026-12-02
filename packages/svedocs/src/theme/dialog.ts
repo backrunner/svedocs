@@ -1,4 +1,5 @@
 import { tick } from 'svelte';
+import { prefersReducedMotion, supportsTopLayerExit, waitForAnimations } from './motion.js';
 import { lockDocumentScroll } from './portal.js';
 
 export function isComposingKey(event: KeyboardEvent): boolean {
@@ -6,7 +7,9 @@ export function isComposingKey(event: KeyboardEvent): boolean {
   return event.isComposing || event.keyCode === 229;
 }
 
-interface DialogOptions {
+export interface DialogOptions {
+  open?: boolean;
+  animate?: boolean;
   modal: true | 'mobile';
   onClose: () => void;
 }
@@ -19,15 +22,47 @@ export function dialogBehavior(node: HTMLDialogElement, initial: DialogOptions) 
   let unlock: (() => void) | undefined;
   let mounted = false;
   let destroyed = false;
+  let closeGeneration = 0;
+
+  function releaseScrollLock() {
+    unlock?.();
+    unlock = undefined;
+  }
+
+  async function closeDialog() {
+    const token = ++closeGeneration;
+    releaseScrollLock();
+    currentModal = undefined;
+    if (!node.open) return;
+
+    if (options.animate === false || prefersReducedMotion() || supportsTopLayerExit()) {
+      delete node.dataset.closing;
+      node.close();
+      return;
+    }
+
+    node.dataset.closing = '';
+    await waitForAnimations(node, { subtree: true, timeoutMs: 400 });
+    if (destroyed || token !== closeGeneration || options.open !== false) return;
+    delete node.dataset.closing;
+    if (node.open) node.close();
+  }
 
   function sync() {
     if (!mounted || destroyed) return;
+    if (options.open === false) {
+      void closeDialog();
+      return;
+    }
+
+    closeGeneration += 1;
+    delete node.dataset.closing;
+
     const modal = options.modal === true || mobile.matches;
-    if (modal === currentModal) return;
+    if (modal === currentModal && node.open) return;
     const focus = document.activeElement;
     if (node.open) node.close();
-    unlock?.();
-    unlock = undefined;
+    releaseScrollLock();
     currentModal = modal;
     node.setAttribute('aria-modal', String(modal));
     if (modal) {
@@ -41,11 +76,11 @@ export function dialogBehavior(node: HTMLDialogElement, initial: DialogOptions) 
 
   function cancel(event: Event) {
     event.preventDefault();
-    options.onClose();
+    if (options.open !== false) options.onClose();
   }
 
   function click(event: MouseEvent) {
-    if (!currentModal || event.target !== node) return;
+    if (options.open === false || !currentModal || event.target !== node) return;
     const bounds = node.getBoundingClientRect();
     if (event.clientX < bounds.left || event.clientX > bounds.right
       || event.clientY < bounds.top || event.clientY > bounds.bottom) options.onClose();
@@ -61,11 +96,13 @@ export function dialogBehavior(node: HTMLDialogElement, initial: DialogOptions) 
     update(next: DialogOptions) { options = next; sync(); },
     destroy() {
       destroyed = true;
+      closeGeneration += 1;
       mobile.removeEventListener('change', sync);
       node.removeEventListener('cancel', cancel);
       node.removeEventListener('click', click);
-      node.close();
-      unlock?.();
+      delete node.dataset.closing;
+      if (node.open) node.close();
+      releaseScrollLock();
     }
   };
 }

@@ -2,7 +2,7 @@
 title: 主题
 description: 自定义 Tailwind CSS v4 默认主题、颜色变量、明暗模式、导航和首页布局。
 order: 2
-updatedTime: 2026-11-30
+updatedTime: 2026-12-02
 ---
 
 # 主题
@@ -38,6 +38,25 @@ export default defineConfig({
 客户端切换页面后，`RootLayout` 会让新页面的 `#content` 在 140 毫秒内淡入。首次打开页面时直接显示正文，开启系统“减少动态效果”的访客每次跳转也都会直接看到正文。将 `theme.pageTransition` 设为 `false` 可为所有访客关闭淡入。使用 `RootLayout` 的自定义布局可以把 `<main id="content">` 作为过渡目标。
 
 跨页链接和浏览器前进、后退会立即恢复阅读位置，同一页的标题链接保留原有的锚点滚动。站点使用 SvelteKit 的悬停预加载时，默认文章布局会在页底“下一页”链接进入视口时预加载对应文档。开启省流模式或配置为仅在点按时预加载，就会跳过这次提前请求。
+
+## 移动端下拉菜单过渡
+
+在移动端视口（`max-width: 980px`）下，顶部下拉菜单（`.sd-topbar-menu`）和移动端本页目录（`.sd-mobile-toc`）默认带有平滑的展开和收起动画，并遵循 `prefers-reduced-motion: reduce`。在 `svedocs.config.ts` 中设置 `theme.mobileMenuTransition: false` 可以为所有访客关闭这组过渡。
+
+可以通过 CSS 自定义属性和 `data-state="open" | "closing" | "closed"` 状态钩子自定义动画时长、缓动、位移或关键帧动画：
+
+```css
+:root {
+  --sd-mobile-menu-duration: 220ms;
+  --sd-mobile-menu-close-duration: 180ms;
+  --sd-mobile-menu-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  --sd-mobile-menu-offset: 8px;
+  --sd-mobile-toc-duration: 180ms;
+  --sd-mobile-toc-close-duration: 150ms;
+}
+```
+
+如果在 `.sd-topbar-menu[data-state="closing"]` 或 `.sd-mobile-toc[data-state="closing"]` 上编写自定义 `@keyframes` 动画，主题会等待有限时长的动画完成后再隐藏菜单，同时保持 `aria-expanded` 与锚点跳转即时响应。
 
 ## 在自定义布局中使用优化图片
 
@@ -352,7 +371,7 @@ svedocs({
 />
 ```
 
-替换组件可以从 `svedocs/theme/types` 获取属性类型。可替换组件包括 `Seo`、`Root`、`Layout`、`Docs`、`DocsShell`、`Page`、`PageShell`、`Home`、`Error`、`Header`、`Navbar`、`Brand`、`TopNav`、`MobileNav`、`SocialNav`、`Sidebar`、`Article`、`Toc`、`Search`、`AskAi`、`Footer`、`FooterLinks`、`ThemeToggle`、`PageTools` 和 `RenderError`。`Seo` 单独接管 SEO head，使用 `SvedocsSeoProps`，详见 [SEO 和 OG](/docs/zh/integrations/seo-og)。各组件的完整属性见[组件](/docs/zh/reference/theme-components)。
+替换组件可以从 `svedocs/theme/types` 获取属性类型。可替换组件包括 `Seo`、`Root`、`Layout`、`Docs`、`DocsShell`、`Page`、`PageShell`、`Home`、`Error`、`Header`、`Navbar`、`Brand`、`TopNav`、`MobileNav`、`SocialNav`、`Sidebar`、`Article`、`Toc`、`Search`、`SearchPopup`、`AskAi`、`Footer`、`FooterLinks`、`ThemeToggle`、`PageTools` 和 `RenderError`。`Seo` 单独接管 SEO head，使用 `SvedocsSeoProps`，详见 [SEO 和 OG](/docs/zh/integrations/seo-og)。各组件的完整属性见[组件](/docs/zh/reference/theme-components)。
 
 ```svelte title="src/lib/theme/Navbar.svelte"
 <script lang="ts">
@@ -398,7 +417,7 @@ Markdown 输出会保留稳定的 `sd-*` 结构类名，默认主题和自定义
 
 ## 边框归属与自定义正文
 
-同一个面板只由一层绘制外框。自定义 `Article` 或 `PageShell` 外壳已经有边框时，组合默认组件并传入 `framed={false}`。`CodeBlock` 也支持该属性，默认均为 `true`。关闭外框会移除该组件的 border、shadow 和文章角标，保留布局、正文以及子组件的边框和焦点提示。
+同一个面板只由一层绘制外框。自定义 `Article`、`PageShell` 或 `SearchPopup` 外壳已经有边框时，组合默认组件并传入 `framed={false}`。`CodeBlock` 也支持该属性，默认均为 `true`。关闭外框会移除该组件的 border、shadow 和文章角标，保留布局、正文以及子组件的边框和焦点提示。
 
 ```svelte title="src/lib/theme/Article.svelte"
 <script lang="ts">

@@ -2,7 +2,7 @@
 title: 主题组件
 description: 查阅 svedocs 可替换主题组件的属性、职责和无样式控制器。
 order: 4
-updatedTime: 2026-10-05
+updatedTime: 2026-12-02
 ---
 
 # 主题组件
@@ -93,6 +93,7 @@ svedocs({
 | `Article` | `Article` | `SvedocsArticleProps` |
 | `Toc` | `TableOfContents` | `SvedocsTocProps` |
 | `Search` | `SearchDialog` | `SvedocsSearchProps` |
+| `SearchPopup` | `SearchPopup` | `SvedocsSearchPopupProps` |
 | `AskAi` | `AskAiPanel` | `SvedocsAskAiProps` |
 | `Footer` | `Footer` | `SvedocsFooterProps` |
 | `FooterLinks` | `FooterLinks` | `SvedocsFooterLinksProps` |
@@ -108,7 +109,7 @@ svedocs({
 
 ## 外框属性
 
-`Article`、`PageShell` 和直接导出的 `CodeBlock` 接受 `framed?: boolean`，默认为 `true`。外层已有边框时传入 `false`，只移除当前组件的外框、阴影和文章角标；`PageShell` 的错误面板也遵循该属性。子控件和正文代码块的边框仍独立保留。自定义正文可以用 `not-prose` 隔离默认排版。示例见[主题](/docs/zh/configuration/theme)。
+`Article`、`PageShell`、`SearchPopup` 和直接导出的 `CodeBlock` 接受 `framed?: boolean`，默认为 `true`。外层已有边框时传入 `false`，只移除当前组件的外框、阴影和文章角标；`PageShell` 的错误面板也遵循该属性。子控件和正文代码块的边框仍独立保留。自定义正文可以用 `not-prose` 隔离默认排版。示例见[主题](/docs/zh/configuration/theme)。
 
 ## 共享上下文
 
@@ -391,6 +392,33 @@ svedocs({
 
 桌面端和移动端均可通过关闭按钮、点击弹窗外的遮罩空白区域或按 Escape 关闭默认搜索弹窗。关闭后，焦点会回到打开搜索的控件。关闭按钮文案通过 `search.close` 本地化。
 
+## SearchPopup
+
+`SearchPopup` 仅负责渲染 `SearchDialog` 内的模态 `<dialog>` 弹出层。在 `svedocs()` Vite 插件中注册 `theme.components.SearchPopup`，即可在不重写桌面搜索入口、移动端搜索按钮、`Cmd+K` / `Ctrl+K` 快捷键、`svedocs:open-search` 监听和焦点恢复逻辑的前提下，自由定制或包裹搜索弹窗。
+
+`SearchPopup` 接收 `SvedocsSearchPopupProps`（`open`、`query`、`activeIndex`、`results`、`loading`、`loadingVisible`、`remoteStatus`、`remoteError`、`recordsStatus`、`usingLocal`、`controller`、`context`、`framed`、`smoothResize`、`class`、`onClose`、`onSelect`），并提供 `header`、`before-results`、`result`、`empty` 与 `footer` 具名插槽。
+
+```svelte title="src/lib/theme/SearchPopup.svelte"
+<script lang="ts">
+  import { SearchPopup } from 'svedocs/theme';
+  import type { SvedocsSearchPopupProps } from 'svedocs/theme/types';
+
+  let props: SvedocsSearchPopupProps = $props();
+</script>
+
+<SearchPopup {...props} framed={false} class="custom-search-popup">
+  <div slot="before-results" let:query>
+    {query ? `“${query}” 的搜索结果` : '推荐文档'}
+  </div>
+  <div slot="footer" let:results let:close>
+    <span>共 {results.length} 条</span>
+    <button type="button" onclick={close}>关闭</button>
+  </div>
+</SearchPopup>
+```
+
+你也可以直接通过 CSS 自定义属性（`--sd-search-top`、`--sd-search-left`、`--sd-search-transform`、`--sd-search-width`、`--sd-search-max-height`、`--sd-search-radius`、`--sd-search-bg`、`--sd-search-border-color`、`--sd-search-shadow`、`--sd-search-backdrop-bg`、`--sd-search-backdrop-blur`、`--sd-search-duration`、`--sd-search-close-duration`、`--sd-search-easing`、`--sd-search-offset-y`、`--sd-search-scale-from`）与 `data-state="open" | "closing"` 状态钩子来调整弹窗位置、尺寸与动效。
+
 ## AskAi
 
 `AskAi` 渲染 Ask AI 面板。行为由 `createAskAiController` 提供。
@@ -467,6 +495,11 @@ svedocs({
 | `createPageToolsController(config)` | 浮动工具显示状态、Ask AI 触发和回到顶部。 |
 | `copyTextToClipboard(source)` | 写入剪贴板的基础函数。 |
 | `copyCodeToClipboard(button, source, copiedLabel?, idleLabel?)` | 管理默认代码复制按钮状态。 |
+| `portal(node, target?)` | 将弹窗或面板挂载到外层容器，避免被裁剪。 |
+| `lockDocumentScroll()` | 带引用计数的文档滚动锁定。 |
+| `dialogBehavior(node, options)` | 管理顶层 `<dialog>` 生命周期、遮罩点击关闭、Escape 与退出回退。 |
+| `isComposingKey(event)` | 检测 `keydown` 是否处于输入法组合阶段。 |
+| `smoothSearchSize(node, options?)` | 在搜索结果增减时平滑过渡高度。 |
 
 ## 样式契约
 

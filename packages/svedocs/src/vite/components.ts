@@ -29,6 +29,7 @@ const themeComponentNames = [
   'Article',
   'Toc',
   'Search',
+  'SearchPopup',
   'AskAi',
   'Footer',
   'FooterLinks',

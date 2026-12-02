@@ -166,6 +166,8 @@ export interface SvedocsConfig {
     readingStyle?: 'decorated' | 'plain';
     /** Fade in the main content after a client-side page change. Defaults to true. */
     pageTransition?: boolean;
+    /** Animate mobile dropdown menus when opening and closing. Defaults to true. */
+    mobileMenuTransition?: boolean;
     palette?: SvedocsThemePalette;
     fonts?: SvedocsThemeFonts;
     radius?: string;
@@ -331,6 +333,7 @@ export const svedocsConfigSchema = z.object({
       defaultMode: z.enum(['light', 'dark', 'system']).optional(),
       readingStyle: z.enum(['decorated', 'plain']).optional(),
       pageTransition: z.boolean().optional(),
+      mobileMenuTransition: z.boolean().optional(),
       palette: z
         .object({
           accent: z.string().optional(),

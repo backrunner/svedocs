@@ -97,6 +97,7 @@ export function resolveSvedocsConfig(config: SvedocsConfig = {}): SvedocsResolve
       defaultMode: config.theme?.defaultMode ?? 'system',
       readingStyle: config.theme?.readingStyle ?? 'decorated',
       pageTransition: config.theme?.pageTransition ?? true,
+      mobileMenuTransition: config.theme?.mobileMenuTransition ?? true,
       palette: {
         accent: config.theme?.palette?.accent ?? 'emerald',
         neutral: config.theme?.palette?.neutral ?? 'zinc'

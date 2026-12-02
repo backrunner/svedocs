@@ -17,6 +17,7 @@ import RenderError from './RenderError.svelte';
 import RootLayout from './RootLayout.svelte';
 import Seo from './Seo.svelte';
 import SearchDialog from './SearchDialog.svelte';
+import SearchPopup from './SearchPopup.svelte';
 import SidebarTree from './SidebarTree.svelte';
 import SocialNav from './SocialNav.svelte';
 import TableOfContents from './TableOfContents.svelte';
@@ -44,6 +45,7 @@ export const defaultThemeComponents: SvedocsThemeComponentMap = {
   Article,
   Toc: TableOfContents,
   Search: SearchDialog,
+  SearchPopup,
   AskAi: AskAiPanel,
   Footer,
   FooterLinks,

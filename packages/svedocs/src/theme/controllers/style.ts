@@ -47,6 +47,18 @@ export function createThemeStyle(config: SvedocsResolvedConfig): string {
   ].join(';');
 }
 
+export function createPortalThemeStyle(config: SvedocsResolvedConfig): string {
+  if (config.theme.defaultMode !== 'system') {
+    return createThemeStyle(config);
+  }
+  return [
+    `--font-sans:${config.theme.fonts.sans}`,
+    `--font-mono:${config.theme.fonts.mono}`,
+    `--sd-font-display:${config.theme.fonts.display}`,
+    `--sd-radius:${config.theme.radius}`
+  ].join(';');
+}
+
 export function createThemeInitScript(defaultMode: 'light' | 'dark' | 'system', languageTag = 'en', dir: 'ltr' | 'rtl' = 'ltr'): string {
   if (defaultMode !== 'system') return '';
   return `<script>(function(){try{var d=${serializeInlineScriptValue(defaultMode)};var l=${serializeInlineScriptValue(languageTag)};var r=${serializeInlineScriptValue(dir)};var s;try{s=localStorage.getItem('svedocs-theme')}catch(e){}var p=s==='dark'||s==='light'||s==='system'?s:d;var m=typeof matchMedia==='function'&&matchMedia('(prefers-color-scheme: dark)').matches;var t=p==='system'?(m?'dark':'light'):p;var h=document.documentElement;h.dataset.theme=t;h.style.colorScheme=t;h.lang=l;h.dir=r;}catch(e){}})();<\/script>`;

@@ -13,7 +13,7 @@ import { compileMarkdown, createDiffRows, createDiffSplitRows } from '../src/mdx
 import { extractMarkdownOutline, extractMarkdownSections } from '../src/mdx/ast';
 import { createAlgoliaSearchProvider, createCloudflareAiSearchDocuments, createCloudflareAiSearchProvider, createConfiguredSearchProvider, createConfiguredSearchResponse, createSearchResponse, createTypesenseSearchProvider, searchRecords, syncCloudflareAiSearchIndex } from '../src/search';
 import { createFixturePage } from '../src/testing';
-import { createAskAiController, createPageToolsController, createSearchController, createThemeContext, createThemeInitScript, createThemeModeController, createThemeStyle, resolveLocaleCodeFromPath, resolveLocalizedHref, resolveLocalizedNavItem } from '../src/theme/headless';
+import { createAskAiController, createPageToolsController, createPortalThemeStyle, createSearchController, createThemeContext, createThemeInitScript, createThemeModeController, createThemeStyle, dialogBehavior, isComposingKey, lockDocumentScroll, portal, resolveLocaleCodeFromPath, resolveLocalizedHref, resolveLocalizedNavItem, smoothSearchSize } from '../src/theme/headless';
 import { svedocs } from '../src/vite';
 
 describe('svedocs Batch 0 skeleton', () => {
@@ -33,6 +33,13 @@ describe('svedocs Batch 0 skeleton', () => {
     expect(config.theme.code.copyButton).toBe(true);
     expect(config.theme.pageTransition).toBe(true);
     expect(resolveSvedocsConfig(validateSvedocsConfig({ theme: { pageTransition: false } })).theme.pageTransition).toBe(false);
+    expect(config.theme.mobileMenuTransition).toBe(true);
+    expect(resolveSvedocsConfig(validateSvedocsConfig({ theme: { mobileMenuTransition: false } })).theme.mobileMenuTransition).toBe(false);
+    expect(typeof portal).toBe('function');
+    expect(typeof lockDocumentScroll).toBe('function');
+    expect(typeof dialogBehavior).toBe('function');
+    expect(typeof isComposingKey).toBe('function');
+    expect(typeof smoothSearchSize).toBe('function');
     expect(config.theme.brand).toMatchObject({ label: 'svedocs', href: '/', mark: 'pixel' });
     expect(config.theme.nav.map((item) => item.href)).toEqual(['/docs']);
     expect(config.theme.home.kicker).toBe('SvelteKit-native docs');
@@ -51,6 +58,7 @@ describe('svedocs Batch 0 skeleton', () => {
   });
 
   it('uses one fixed theme without bootstrap or switching behavior', () => {
+    const system = resolveSvedocsConfig({ theme: { defaultMode: 'system', palette: { accent: '#284fc9' }, radius: '1.25rem' } });
     const light = resolveSvedocsConfig({ theme: { defaultMode: 'light' } });
     const dark = resolveSvedocsConfig({ theme: { defaultMode: 'dark' } });
 
@@ -60,6 +68,14 @@ describe('svedocs Batch 0 skeleton', () => {
     expect(createThemeStyle(light)).not.toContain('--sd-bg:#11130f');
     expect(createThemeStyle(dark)).toContain('--sd-bg:#11130f');
     expect(createThemeStyle(dark)).not.toContain('--sd-bg:#f8f7f2');
+
+    const systemPortalStyle = createPortalThemeStyle(system);
+    expect(systemPortalStyle).toContain('--font-sans:');
+    expect(systemPortalStyle).toContain('--sd-radius:1.25rem');
+    expect(systemPortalStyle).not.toContain('--sd-accent:');
+    expect(systemPortalStyle).not.toContain('--sd-bg:');
+    expect(createPortalThemeStyle(light)).toBe(createThemeStyle(light));
+    expect(createPortalThemeStyle(dark)).toBe(createThemeStyle(dark));
 
     const controller = createThemeModeController('dark');
     controller.toggle();
@@ -1208,6 +1224,7 @@ describe('svedocs Batch 0 skeleton', () => {
           Navbar: '#lib/theme/Navbar.svelte',
           Article: '#lib/theme/Article.svelte',
           Search: '#lib/theme/Search.svelte',
+          SearchPopup: '#lib/theme/SearchPopup.svelte',
           AskAi: '#lib/theme/AskAi.svelte',
           RenderError: '#lib/theme/RenderError.svelte'
         }
@@ -1228,8 +1245,9 @@ describe('svedocs Batch 0 skeleton', () => {
     expect(loaded).toContain('"Layout": C0');
     expect(loaded).toContain('"Error": C3');
     expect(loaded).toContain('"Navbar": C5');
-    expect(loaded).toContain('"AskAi": C8');
-    expect(loaded).toContain('"RenderError": C9');
+    expect(loaded).toContain('"SearchPopup": C8');
+    expect(loaded).toContain('"AskAi": C9');
+    expect(loaded).toContain('"RenderError": C10');
   });
 
   it('loads server-only virtual config from the source module to preserve functions', async () => {

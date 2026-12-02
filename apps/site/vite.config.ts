@@ -35,6 +35,9 @@ export default defineConfig({
         ...(process.env.SVEDOCS_E2E_BORDERS ? {
           Article: fileURLToPath(new URL('./e2e/fixtures/BorderArticle.svelte', import.meta.url)),
           PageShell: fileURLToPath(new URL('./e2e/fixtures/BorderPageShell.svelte', import.meta.url))
+        } : {}),
+        ...(process.env.SVEDOCS_E2E_SEARCH_POPUP ? {
+          SearchPopup: fileURLToPath(new URL('./e2e/fixtures/CustomSearchPopup.svelte', import.meta.url))
         } : {})
       } },
       components: {

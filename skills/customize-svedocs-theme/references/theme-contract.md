@@ -50,7 +50,7 @@ The map supports:
 - SEO head: `Seo`;
 - shells: `Root`, `Layout`, `Docs`, `DocsShell`, `Page`, `PageShell`, `Home`, `Error`;
 - navigation: `Header`, `Navbar`, `Brand`, `TopNav`, `MobileNav`, `SocialNav`, `Sidebar`;
-- content/tools: `Article`, `Toc`, `Search`, `AskAi`, `PageTools`, `RenderError`;
+- content/tools: `Article`, `Toc`, `Search`, `SearchPopup`, `AskAi`, `PageTools`, `RenderError`;
 - footer/mode: `Footer`, `FooterLinks`, `ThemeToggle`.
 
 `Seo` replaces only the SEO head, receives `SvedocsSeoProps`, and runs during SSR, prerendering and client navigation. Error pages have undefined metadata. Compose the default `Seo` for additive changes. Preserve `createSvedocsHtmlHandle` in server hooks for JavaScript-independent document language.
@@ -79,7 +79,10 @@ Large replacements must preserve:
 - ToC tracking;
 - theme mode;
 - mobile navigation;
-- page tools and code copy.
+- page tools and code copy;
+- dialog/portal primitives (`portal`, `lockDocumentScroll`, `dialogBehavior`, `isComposingKey`, `smoothSearchSize`).
+
+`SearchPopup` replaces only the modal search dialog while keeping triggers, shortcuts, and focus restoration, and exposes `header`, `before-results`, `result`, `empty`, and `footer` slots alongside `--sd-search-*` CSS tokens and `data-state="open" | "closing"` hooks. Mobile dropdown transitions expose `--sd-mobile-menu-*` / `--sd-mobile-toc-*` tokens and `data-state="open" | "closing" | "closed"`.
 
 Custom buttons may open default panels through `svedocs:open-search` and `svedocs:open-ai` events.
 

@@ -44,12 +44,31 @@ describe('theme styles', () => {
     expect(styles).toContain('color: var(--shiki-dark) !important;');
   });
 
-  it('centers the search dialog in the viewport', async () => {
+  it('centers the search dialog via customizable tokens and animates top-layer entry and exit', async () => {
     const styles = await readStyles(new URL('../src/theme/styles.css', import.meta.url));
 
-    expect(styles).toMatch(/\.sd-search-dialog\s*\{[^}]*top:\s*50%;[^}]*transform:\s*translate\(-50%,\s*-50%\);/s);
-    expect(styles).toContain('transform: translate(-50%, calc(-50% - 8px)) scale(.985);');
-    expect(styles).toContain('transform: translate(-50%, -50%) scale(1);');
+    expect(styles).toContain('--sd-search-top: 50%;');
+    expect(styles).toContain('--sd-search-transform: translate(-50%, -50%);');
+    expect(styles).toMatch(/\.sd-search-dialog\s*\{[^}]*top:\s*var\(--sd-search-top\);[^}]*transform:\s*var\(--sd-search-transform\);/s);
+    expect(styles).toContain('transition-property: opacity, translate, scale, display, overlay;');
+    expect(styles).toContain('transition-behavior: allow-discrete;');
+    expect(styles).toContain('.sd-search-dialog[open]:where(:not([data-state="closing"], [data-closing]))');
+    expect(styles).toContain('@starting-style');
+    expect(styles).toContain('.sd-search-dialog');
+    expect(styles).toContain('data-sd-frame="none"');
+  });
+
+  it('animates mobile dropdown menus with customizable variables and closing states', async () => {
+    const styles = await readStyles(new URL('../src/theme/styles.css', import.meta.url));
+
+    expect(styles).toContain('--sd-mobile-menu-duration:');
+    expect(styles).toContain('--sd-mobile-menu-close-duration:');
+    expect(styles).toContain('--sd-mobile-toc-duration:');
+    expect(styles).toContain('.sd-topbar-menu[data-state="open"]');
+    expect(styles).toContain('.sd-topbar-menu:is([data-state="closing"], [data-starting])');
+    expect(styles).toContain('.sd-topbar-menu[data-motion="none"]');
+    expect(styles).toContain('.sd-mobile-toc[data-state="closing"] .sd-mobile-toc-panel');
+    expect(styles).toContain('.sd-mobile-toc[data-motion="none"] .sd-mobile-toc-panel');
   });
 
   it('suppresses duplicate dividers and keeps table layouts full-width without vertical scroll traps', async () => {

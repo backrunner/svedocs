@@ -6,3 +6,6 @@ export * from './controllers/toc.js';
 export * from './controllers/mode.js';
 export * from './controllers/tools.js';
 export * from './context.js';
+export { portal, lockDocumentScroll } from './portal.js';
+export { dialogBehavior, isComposingKey, type DialogOptions } from './dialog.js';
+export { smoothSearchSize, type SmoothSearchSizeOptions } from './search-motion.js';

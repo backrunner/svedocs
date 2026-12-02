@@ -2,7 +2,7 @@
 title: Theme
 description: Customize the Tailwind CSS v4 default theme, color tokens, dark mode, navigation, and homepage layout.
 order: 2
-updatedTime: 2026-11-30
+updatedTime: 2026-12-02
 ---
 
 # Theme
@@ -38,6 +38,25 @@ export default defineConfig({
 After a client-side page change, `RootLayout` fades in the new `#content` over 140 ms. The first page renders immediately, and visitors who prefer reduced motion see the new page immediately on every visit. Set `theme.pageTransition` to `false` to turn off the fade for everyone. Custom layouts using `RootLayout` can use `<main id="content">` as their transition target.
 
 Cross-page links and browser history restore the reading position immediately. Same-page heading links keep their usual anchor scrolling. On sites using SvelteKit’s hover preloading, the default article also preloads the next document when its footer link becomes visible. Data Saver and tap-only preload settings skip this extra request.
+
+## Mobile dropdown transitions
+
+On mobile viewports (`max-width: 980px`), the topbar menu (`.sd-topbar-menu`) and mobile table of contents (`.sd-mobile-toc`) animate smoothly when expanding and collapsing, while honoring `prefers-reduced-motion: reduce`. Set `theme.mobileMenuTransition` to `false` in `svedocs.config.ts` to disable these transitions for everyone.
+
+Customize timing, easing, vertical offset, or keyframe animations with CSS custom properties and `data-state="open" | "closing" | "closed"`:
+
+```css
+:root {
+  --sd-mobile-menu-duration: 220ms;
+  --sd-mobile-menu-close-duration: 180ms;
+  --sd-mobile-menu-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  --sd-mobile-menu-offset: 8px;
+  --sd-mobile-toc-duration: 180ms;
+  --sd-mobile-toc-close-duration: 150ms;
+}
+```
+
+When writing custom `@keyframes` on `.sd-topbar-menu[data-state="closing"]` or `.sd-mobile-toc[data-state="closing"]`, the theme waits for active finite animations before hiding the menu, while keeping `aria-expanded` and anchor navigation responsive immediately.
 
 ## Optimized images in custom layouts
 
@@ -352,7 +371,7 @@ Generated route files import `virtual:svedocs/theme-components` and pass it into
 />
 ```
 
-Replacement components receive typed props from `svedocs/theme/types`. The component map supports `Seo`, `Root`, `Layout`, `Docs`, `DocsShell`, `Page`, `PageShell`, `Home`, `Error`, `Header`, `Navbar`, `Brand`, `TopNav`, `MobileNav`, `SocialNav`, `Sidebar`, `Article`, `Toc`, `Search`, `AskAi`, `Footer`, `FooterLinks`, `ThemeToggle`, `PageTools`, and `RenderError`. `Seo` replaces the SEO head using `SvedocsSeoProps`; see [SEO and OG](/docs/integrations/seo-og). See [Components](/docs/reference/theme-components) for the full per-component props.
+Replacement components receive typed props from `svedocs/theme/types`. The component map supports `Seo`, `Root`, `Layout`, `Docs`, `DocsShell`, `Page`, `PageShell`, `Home`, `Error`, `Header`, `Navbar`, `Brand`, `TopNav`, `MobileNav`, `SocialNav`, `Sidebar`, `Article`, `Toc`, `Search`, `SearchPopup`, `AskAi`, `Footer`, `FooterLinks`, `ThemeToggle`, `PageTools`, and `RenderError`. `Seo` replaces the SEO head using `SvedocsSeoProps`; see [SEO and OG](/docs/integrations/seo-og). See [Components](/docs/reference/theme-components) for the full per-component props.
 
 ```svelte title="src/lib/theme/Navbar.svelte"
 <script lang="ts">
@@ -398,7 +417,7 @@ Theme packages can be ordinary Svelte libraries. Export Svelte components from t
 
 ## Frame ownership and custom content
 
-Draw each panel's outside frame in one layer. When a custom `Article` or `PageShell` wrapper already supplies a border, compose the default component with `framed={false}`. `CodeBlock` supports the same prop; all three default to `true`. This removes that component's border, shadow and article corner marks while retaining layout, content and independent child control borders and focus indicators.
+Draw each panel's outside frame in one layer. When a custom `Article`, `PageShell`, or `SearchPopup` wrapper already supplies a border, compose the default component with `framed={false}`. `CodeBlock` supports the same prop; all four default to `true`. This removes that component's border, shadow and article corner marks while retaining layout, content and independent child control borders and focus indicators.
 
 ```svelte title="src/lib/theme/Article.svelte"
 <script lang="ts">
