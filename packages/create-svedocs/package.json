@@ -1,6 +1,6 @@
 {
   "name": "create-svedocs",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "description": "Compatibility package for npm create svedocs and pnpm create svedocs.",
   "license": "MIT",
   "repository": {
