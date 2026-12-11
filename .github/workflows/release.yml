@@ -220,3 +220,75 @@ jobs:
             fi
             gh release upload "$RELEASE_TAG" "$asset"
           done
+      - name: Generate Formula/svedocs.rb
+        if: inputs.channel == 'stable'
+        env:
+          VERSION: ${{ steps.release-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          TARBALL_URL="https://registry.npmjs.org/svedocs-cli/-/svedocs-cli-${VERSION}.tgz"
+          for attempt in 1 2 3 4 5; do
+            if curl -fsSL "$TARBALL_URL" -o svedocs-cli-registry.tgz; then
+              break
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              echo "::error::Failed to download ${TARBALL_URL} after 5 attempts."
+              exit 1
+            fi
+            sleep 5
+          done
+          TARBALL_SHA="$(sha256sum svedocs-cli-registry.tgz | awk '{print $1}')"
+          mkdir -p Formula
+          cat <<EOF > Formula/svedocs.rb
+          # frozen_string_literal: true
+
+          class Svedocs < Formula
+            desc "CLI for the svedocs SvelteKit documentation framework"
+            homepage "https://github.com/backrunner/svedocs"
+            url "${TARBALL_URL}"
+            sha256 "${TARBALL_SHA}"
+            license "MIT"
+
+            depends_on "node"
+
+            def install
+              system "npm", "install", *std_npm_args
+              bin.install_symlink libexec.glob("bin/*")
+            end
+
+            test do
+              assert_match "Create a new svedocs project", shell_output("#{bin}/svedocs --help")
+            end
+          end
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: inputs.channel == 'stable'
+        with:
+          name: homebrew-formula
+          path: Formula/svedocs.rb
+      - name: Push Formula/svedocs.rb to personal Homebrew tap
+        if: inputs.channel == 'stable'
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          TAP_REPO: ${{ vars.HOMEBREW_TAP_REPO || 'backrunner/homebrew-tap' }}
+          VERSION: ${{ steps.release-version.outputs.version }}
+        run: |
+          set -euo pipefail
+          if [ -z "$TAP_TOKEN" ]; then
+            echo "::warning title=Homebrew tap push skipped::Set HOMEBREW_TAP_TOKEN secret (PAT with contents:write on ${TAP_REPO}) to auto-update Formula/svedocs.rb."
+            exit 0
+          fi
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/${TAP_REPO}.git" tap-repo
+          mkdir -p tap-repo/Formula
+          cp Formula/svedocs.rb tap-repo/Formula/svedocs.rb
+          cd tap-repo
+          if git diff --quiet -- Formula/svedocs.rb && [ -z "$(git ls-files --others --exclude-standard Formula/svedocs.rb)" ]; then
+            echo "Homebrew formula in ${TAP_REPO} is already up to date."
+            exit 0
+          fi
+          git config user.name "BackRunner"
+          git config user.email "dev@backrunner.top"
+          git config commit.gpgsign false
+          git add Formula/svedocs.rb
+          git commit -m "chore(svedocs): update formula to v${VERSION}"
+          git push origin HEAD
