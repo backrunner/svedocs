@@ -62,15 +62,17 @@ pnpm create svedocs my-docs --template cloudflare
 
 The `skills/` directory ships focused Agent Skills grounded in the current framework APIs and generated project structure:
 
-| Skill | Use it for |
-| --- | --- |
-| `use-svedocs` | Create, integrate, maintain, and verify a svedocs site. |
-| `configure-svedocs` | Change the typed project configuration and provider setup. |
-| `customize-svedocs-theme` | Customize tokens, slots, components, and headless theme behavior. |
-| `build-svedocs-landing` | Build the default or localized documentation landing experience. |
-| `localize-svedocs` | Configure locales, translated content, links, search scope, and SEO alternates. |
+| Skill | Tier | Use it for |
+| --- | --- | --- |
+| `use-svedocs` | Core | Create, integrate, maintain, and verify a svedocs site. |
+| `configure-svedocs` | Core | Change the typed project configuration and provider setup. |
+| `customize-svedocs-theme` | Core | Customize tokens, slots, components, and headless theme behavior. |
+| `build-svedocs-landing` | Core | Build the default or localized documentation landing experience. |
+| `localize-svedocs` | Core | Configure locales, translated content, links, search scope, and SEO alternates. |
+| `sync-svedocs` | Optional | Keep documentation accurate and fresh alongside code changes. |
+| `write-svedocs` | Optional | Follow authoring/collaboration standards and multilingual humanizer rules. |
 
-Each skill includes Codex UI metadata and focused references for progressive loading. Agent Skills-compatible tools can load the individual folders directly from this repository. `create-svedocs` also installs the current set into every generated project's `.agents/skills` directory for automatic repository-level discovery.
+Each skill includes Codex UI metadata and focused references for progressive loading. Agent Skills-compatible tools can load the individual folders directly from this repository. `create-svedocs` installs the core set into `.agents/skills` by default; opt into the optional skills with `create-svedocs <dir> --skills optional` or add them to any project with `svedocs skills add optional`.
 
 To build documentation for an existing project with your coding agent, [copy the complete project prompt](https://svedocs.pwp.sh/#build-with-an-agent) ([中文](https://svedocs.pwp.sh/zh#让-agent-来搭建)). It covers skill installation, project research, a custom theme and landing page, accurate documentation, SEO, and verification. The same prompt is available as plain text in [English](apps/site/static/prompts/build-docs.en.txt) and [中文](apps/site/static/prompts/build-docs.zh.txt).
 
@@ -153,6 +155,8 @@ svedocs indexnow --dry-run
 svedocs og
 svedocs deploy cloudflare
 svedocs deploy cloudflare setup --write
+svedocs skills list
+svedocs skills add optional
 ```
 
 Content-aware commands load `svedocs.config.*` first, then apply command-line overrides.

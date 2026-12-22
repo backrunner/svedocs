@@ -2,7 +2,7 @@
 title: 安装
 description: 在新项目里安装 svedocs，接入已有 SvelteKit 应用，并保持框架依赖更新。
 order: 2
-updatedTime: 2026-10-05
+updatedTime: 2026-12-23
 ---
 
 # 安装
@@ -26,7 +26,7 @@ pnpm dev
 
 `create-svedocs` 会把命令交给 `svedocs-cli`。CLI 使用当前版本内置的模板，并让 framework 与 CLI 依赖保持同一版本。使用 `--channel beta` 可以基于 beta 包构建；使用 `--channel latest` 会优先使用 latest，不可用时自动回退到兼容 beta。需要同时安装依赖时，加上 `--install`。
 
-每个模板还会把当前 svedocs Agent Skills 写入 `.agents/skills`。Codex 会把它们作为仓库级 skills 自动发现，因此创建完成后即可使用项目专属的接入、配置、主题、Landing 和多语言指引。
+每个模板都会把核心 svedocs Agent Skills 写入 `.agents/skills`，供编程 agent 自动发现。建站时传入 `--skills optional`，或在已有项目中运行 `svedocs skills add optional`，可按需安装 `sync-svedocs`（改代码时同步维护文档）与 `write-svedocs`（文档写作协作规范及多语言 humanizer）。
 
 模板使用普通的 npm 软件源依赖：
 

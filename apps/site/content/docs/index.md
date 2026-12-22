@@ -29,7 +29,7 @@ To have your coding agent build a site around an existing project, [copy the rea
 
 Paste it into your agent with the project open. It covers installing the [official skills](https://github.com/backrunner/svedocs/tree/main/skills), reading the codebase, creating a custom theme and landing page, writing accurate docs, configuring SEO, and verifying the result. Add a preferred site directory, language, domain, or hosting target if you already have one.
 
-Generated projects include these skills in `.agents/skills`. The core skills are `use-svedocs`, `configure-svedocs`, `customize-svedocs-theme`, and `build-svedocs-landing`; use `localize-svedocs` when adding languages.
+Generated projects include the core skills in `.agents/skills`: `use-svedocs`, `configure-svedocs`, `customize-svedocs-theme`, `build-svedocs-landing`, and `localize-svedocs`. For ongoing maintenance, add the optional `sync-svedocs` (code-coupled doc freshness) and `write-svedocs` (writing/collaboration rules and multilingual humanizer) skills with `svedocs skills add optional` or `create-svedocs --skills optional`.
 
 ## Project anatomy
 

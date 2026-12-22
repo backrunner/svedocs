@@ -2,7 +2,7 @@
 title: Installation
 description: Install svedocs in a new project, wire it into an existing SvelteKit app, and keep the framework dependencies current.
 order: 2
-updatedTime: 2026-10-05
+updatedTime: 2026-12-23
 ---
 
 # Installation
@@ -26,7 +26,7 @@ pnpm dev
 
 The `create-svedocs` package forwards the command to `svedocs-cli`. The CLI uses its bundled template, aligns framework and CLI dependency versions, and updates the project name and package manager. Pass `--channel beta` to build from beta packages, or `--channel latest` to prefer latest with automatic beta fallback. Pass `--install` when you also want it to install dependencies.
 
-Every template also includes the current svedocs Agent Skills under `.agents/skills`. Codex discovers them as repository-scoped skills and can use the project-specific setup, configuration, theme, landing, and localization guidance immediately.
+Every template includes the core svedocs Agent Skills under `.agents/skills` for repository-scoped discovery. Pass `--skills optional` during project creation—or run `svedocs skills add optional` in any existing project—to add `sync-svedocs` (keep docs synced with code changes) and `write-svedocs` (authoring/collaboration rules and multilingual humanizer).
 
 Template dependencies are normal registry dependencies:
 

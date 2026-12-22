@@ -3,7 +3,7 @@ title: CLI
 seoTitle: svedocs CLI command reference
 description: Create, build, check, index, generate OG assets, and deploy to Cloudflare with the svedocs CLI.
 order: 2
-updatedTime: 2026-10-05
+updatedTime: 2026-12-23
 ---
 
 # CLI
@@ -23,7 +23,7 @@ The create command first checks `npm_config_user_agent`, then the current projec
 
 Generated projects receive `svedocs` and `svedocs-cli` through the template `package.json`. The template dependency specs are normal npm package specs, so `--install` installs them through the selected package manager rather than copying framework code from the create package.
 
-Create also installs the current svedocs Agent Skills into `.agents/skills` for repository-level discovery. This happens for GitHub templates and the bundled fallback, independently of `--install`.
+Create also installs the core svedocs Agent Skills into `.agents/skills` for repository-level discovery. This happens for GitHub templates and the bundled fallback, independently of `--install`. Pass `--skills sync-svedocs,write-svedocs` (or `--skills optional`) to include the optional documentation maintenance and writing skills at creation time.
 
 Templates default to the copy bundled with the running CLI, keeping template APIs and package versions aligned. Use `--channel beta` for beta packages, or `--channel latest` to prefer latest and fall back to a compatible beta release when latest is unavailable. Set `SVEDOCS_TEMPLATE_SOURCE=github` only when opting into a remote template, and pin it with `SVEDOCS_TEMPLATE_REF=<tag|sha>`.
 
@@ -121,3 +121,24 @@ svedocs deploy cloudflare setup --write
 `deploy cloudflare` builds the configured Cloudflare output and runs `wrangler pages deploy`. If the project does not have `wrangler.toml` or `wrangler.jsonc` yet, the command initializes Cloudflare Pages config and `src/app.cloudflare.d.ts` first.
 
 `deploy cloudflare setup` previews the generated `wrangler.toml` and platform type declarations. Add `--write` to create the files, or pass `--format jsonc` when you need `wrangler.jsonc`.
+
+## Skills
+
+```sh
+svedocs skills list
+svedocs skills add sync-svedocs write-svedocs
+svedocs skills add optional
+svedocs skills add all --force
+svedocs skills add write-svedocs --dir .claude/skills
+svedocs skills remove sync-svedocs
+```
+
+Manage repository-scoped Agent Skills in new or existing projects:
+
+| Skill | Tier | Purpose |
+| --- | --- | --- |
+| `use-svedocs`, `configure-svedocs`, `customize-svedocs-theme`, `build-svedocs-landing`, `localize-svedocs` | Core | Framework setup, config, theming, landing pages, and localization. Installed by default during `create-svedocs`. |
+| `sync-svedocs` | Optional | Keep documentation accurate and fresh alongside code changes. |
+| `write-svedocs` | Optional | Documentation writing and collaboration conventions with multilingual humanizer references (EN, ZH, JA, KO, and general rules). |
+
+Presets `optional`, `core`, and `all` expand to their matching skill sets. By default, `svedocs skills add` writes to `.agents/skills` and skips skills that already exist unless `--force` is passed. Use `--dir <path>` to target another skills directory or `--dry-run` to preview changes.

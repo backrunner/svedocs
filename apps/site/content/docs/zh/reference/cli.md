@@ -3,7 +3,7 @@ title: CLI
 seoTitle: svedocs CLI 命令参考
 description: 使用 svedocs CLI 创建、构建、检查、索引、生成 OG 资源，并准备 Cloudflare 部署。
 order: 2
-updatedTime: 2026-10-05
+updatedTime: 2026-12-23
 ---
 
 # CLI
@@ -23,7 +23,7 @@ svedocs create my-docs --template cloudflare
 
 生成项目的 `package.json` 会声明 `svedocs` 和 `svedocs-cli` 依赖。它们都是普通的 npm 依赖，因此 `--install` 会通过选中的包管理器从 registry 安装，不会从 create 包里复制框架代码。
 
-创建命令还会把当前 svedocs Agent Skills 安装到 `.agents/skills`，供 Codex 作为仓库级 skills 自动发现。无论使用 GitHub 模板还是内置回退模板，这一步都独立于 `--install` 执行。
+创建命令还会把核心 svedocs Agent Skills 安装到 `.agents/skills`，供编程 agent 作为仓库级 skills 自动发现。无论使用 GitHub 模板还是内置回退模板，这一步都独立于 `--install` 执行。如需在建站时一并安装可选的文档同步与写作技能，传入 `--skills sync-svedocs,write-svedocs` 或 `--skills optional`。
 
 默认使用当前 CLI 内置的模板，确保模板 API 与依赖版本一致。使用 `--channel beta` 可以基于 beta 包构建；使用 `--channel latest` 会优先选择 latest，并在 latest 不可用时自动回退到兼容的 beta 版本。只有显式设置 `SVEDOCS_TEMPLATE_SOURCE=github` 才会使用远程模板，并应通过 `SVEDOCS_TEMPLATE_REF=<tag|sha>` 固定版本。
 
@@ -121,3 +121,24 @@ svedocs deploy cloudflare setup --write
 `deploy cloudflare` 会构建当前 Cloudflare 输出，并执行 `wrangler pages deploy`。如果项目里还没有 `wrangler.toml` 或 `wrangler.jsonc`，命令会先初始化 Cloudflare Pages 配置和 `src/app.cloudflare.d.ts`。
 
 `deploy cloudflare setup` 会预览生成的 `wrangler.toml` 和平台类型声明。加 `--write` 会创建文件；需要 `wrangler.jsonc` 时加 `--format jsonc`。
+
+## Skills
+
+```sh
+svedocs skills list
+svedocs skills add sync-svedocs write-svedocs
+svedocs skills add optional
+svedocs skills add all --force
+svedocs skills add write-svedocs --dir .claude/skills
+svedocs skills remove sync-svedocs
+```
+
+在新项目或已接入 svedocs 的仓库中管理仓库级 Agent Skills：
+
+| Skill | 分类 | 用途 |
+| --- | --- | --- |
+| `use-svedocs`、`configure-svedocs`、`customize-svedocs-theme`、`build-svedocs-landing`、`localize-svedocs` | 核心 | 框架接入、配置、主题、首页与多语言。`create-svedocs` 默认安装。 |
+| `sync-svedocs` | 可选 | 在修改代码时同步更新受影响的文档，保持内容新鲜度。 |
+| `write-svedocs` | 可选 | 文档写作与协作规范，结合多语言 humanizer（EN / ZH / JA / KO 及通用规则）产出自然易读的文档。 |
+
+支持 `optional`、`core` 和 `all` 预设分组。`svedocs skills add` 默认写入 `.agents/skills`，并跳过已存在的目录；加上 `--force` 可覆盖更新。可用 `--dir <path>` 指定其他 skills 目录，或用 `--dry-run` 预览变更。
