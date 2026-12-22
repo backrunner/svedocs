@@ -1,5 +1,19 @@
 # svedocs-cli
 
+## 0.6.0
+
+### Minor Changes
+
+- Add two optional Agent Skills (`sync-svedocs` for code-coupled documentation freshness and `write-svedocs` for authoring/collaboration standards and multilingual humanizer references covering EN, ZH, JA, KO, and general technical prose).
+  
+  Add the `svedocs skills` subcommand (`list`, `add`, `remove`) with `--dir`, `--force`, `--dry-run`, and `optional`/`core`/`all` presets, plus `--skills` support in `create-svedocs` while keeping default project creation focused on the five core skills.
+  
+  Update bundled starter templates to pin Wrangler 4.177.0 for compatibility with `@cloudflare/vite-plugin`.
+
+### Patch Changes
+
+- svedocs@0.6.0
+
 ## 0.5.0
 
 ### Patch Changes
