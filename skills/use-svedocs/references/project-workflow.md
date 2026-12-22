@@ -136,6 +136,8 @@ When agent negotiation is enabled, `svedocsPagePrerender()` returns `false` beca
 | `svedocs indexnow` | Verify the deployed key file and notify IndexNow after publishing |
 | `svedocs og` | Generate OG assets |
 | `svedocs deploy cloudflare setup` | Preview Cloudflare files |
+| `svedocs skills list` | List core and optional Agent Skills |
+| `svedocs skills add optional` | Install optional `sync-svedocs` and `write-svedocs` skills |
 | `svedocs upgrade` | Upgrade framework and CLI together |
 
 Commands that read project state load `svedocs.config.*` before applying CLI flags.

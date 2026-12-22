@@ -1,0 +1,4 @@
+interface:
+  display_name: "Sync svedocs"
+  short_description: "Keep svedocs documentation fresh alongside code changes"
+  default_prompt: "Use $sync-svedocs to inspect my code changes and update affected svedocs documentation."

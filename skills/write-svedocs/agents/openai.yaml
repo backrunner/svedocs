@@ -1,0 +1,4 @@
+interface:
+  display_name: "Write svedocs"
+  short_description: "Documentation writing standards, collaboration rules, and multilingual humanizer"
+  default_prompt: "Use $write-svedocs to draft, refine, or humanize svedocs documentation."

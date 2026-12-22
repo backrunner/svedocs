@@ -24,7 +24,7 @@ Read [project-workflow.md](references/project-workflow.md) for the current proje
 - Change behavior: use public imports such as `svedocs/config`, `svedocs/core`, `svedocs/routes`, `svedocs/theme`, `svedocs/search`, `svedocs/ai`, `svedocs/og`, `svedocs/cloudflare`, `svedocs/agent`, and `svedocs/integrations`.
 - Upgrade: update `svedocs` and `svedocs-cli` together with `svedocs upgrade`.
 
-Use the focused companion skill when the request is mainly configuration, theme replacement, landing design, or localization.
+Use the focused companion skill when the request is mainly configuration, theme replacement, landing design, localization, code-to-docs synchronization (`sync-svedocs`), or documentation writing/humanizing (`write-svedocs`). Add optional skills in any project with `svedocs skills add optional`.
 
 ## Preserve framework contracts
 
