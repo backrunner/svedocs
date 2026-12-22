@@ -23,7 +23,7 @@
     "svedocs": "latest",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.0",
-    "wrangler": "4.169.1"
+    "wrangler": "4.177.0"
   },
   "devDependencies": {
     "svedocs-cli": "latest",
