@@ -8,8 +8,12 @@ CLI package for `svedocs` and `create-svedocs`.
 
 - `create-svedocs [dir] --template minimal|docs|cloudflare`
 - `create-svedocs [dir] --package-manager auto|pnpm|npm|yarn|bun --install`
+- `create-svedocs [dir] --skills sync-svedocs,write-svedocs|optional|all`
 - `create-svedocs [dir] --channel auto|latest|beta`
 - `svedocs create [dir] --template minimal|docs|cloudflare`
+- `svedocs skills [list]`
+- `svedocs skills add <skills...|optional|core|all> [--dir <path>] [--force] [--dry-run]`
+- `svedocs skills remove <skills...|optional|core|all> [--dir <path>] [--dry-run]`
 - `svedocs upgrade [latest|version|tag]`
 - `svedocs upgrade 0.2.0 --no-install`
 - `svedocs upgrade --check-only`
@@ -36,6 +40,6 @@ Create uses the template bundled with the running CLI, so its APIs match the sel
 
 Generated projects get `svedocs` and `svedocs-cli` from the template `package.json` dependency entries. They are installed from the package registry by the selected package manager only when create is run with `--install`.
 
-Every generated project also receives the current svedocs Agent Skills under `.agents/skills`. Codex discovers these repository-scoped skills automatically and can use them for framework setup, configuration, theme and landing customization, and localization.
+Every generated project receives the core svedocs Agent Skills (`use-svedocs`, `configure-svedocs`, `customize-svedocs-theme`, `build-svedocs-landing`, and `localize-svedocs`) under `.agents/skills`. Optional skills (`sync-svedocs` for code-coupled doc freshness and `write-svedocs` for authoring/collaboration guidelines and multilingual humanizing) can be enabled during project creation with `--skills optional` or added to any existing project with `svedocs skills add optional`.
 
 `svedocs upgrade` checks the project dependency span, upgrades both `svedocs` and `svedocs-cli`, and runs the detected package manager by default. Use `--no-install` to only rewrite `package.json`, `--dry-run` to preview the plan, or `--check-only` to run compatibility checks without changing dependencies.

@@ -15,6 +15,12 @@ import {
   type PackageManagerName
 } from '../package-manager.js';
 import { fail, ok, type CliResult } from '../result.js';
+import {
+  getOptionalSkillNames,
+  installSkills,
+  resolveCreateSkillSelection,
+  type SvedocsSkillName
+} from '../skills.js';
 import { spawnCommand } from '../utils.js';
 
 export interface CreateSvedocsRuntime {
@@ -58,6 +64,8 @@ export function renderCreateSvedocsHelp(): string {
     '  --package-manager <name>',
     '                       auto, pnpm, npm, yarn, or bun',
     '  --pm <name>           Alias for --package-manager',
+    '  --skills <names>      Additional skills to install: sync-svedocs, write-svedocs,',
+    '                        optional, or all (core skills are installed by default)',
     '  --install             Install dependencies after creating the project',
     '  --channel <name>      auto, latest, or beta. latest falls back to beta',
     '  --force               Allow writing into an existing directory'
@@ -71,6 +79,7 @@ export async function runCreateSvedocsCli(args: string[], runtime: CreateSvedocs
     .option('--template <name>', 'template name', 'docs')
     .option('--package-manager <name>', 'package manager to use: auto, pnpm, npm, yarn, or bun', 'auto')
     .option('--pm <name>', 'alias for --package-manager')
+    .option('--skills <names>', 'additional Agent Skills to install', collectOption, [] as string[])
     .option('--install', 'install dependencies after creating the project', false)
     .option('--channel <name>', 'dependency release channel: auto, latest, or beta', 'auto')
     .option('--force', 'allow writing into an existing directory')
@@ -81,13 +90,19 @@ export async function runCreateSvedocsCli(args: string[], runtime: CreateSvedocs
     return fail('create', args, error instanceof Error ? error.message : String(error));
   }
   const target = program.args[0] ?? 'svedocs-app';
-  const options = program.opts<{ template: string; packageManager: string; pm?: string; install?: boolean; force?: boolean; channel: string }>();
+  const options = program.opts<{ template: string; packageManager: string; pm?: string; skills: string[]; install?: boolean; force?: boolean; channel: string }>();
   const template = options.template;
   if (!templateNames.includes(template as typeof templateNames[number])) {
     return fail('create', args, `Unknown template "${template}". Use minimal, docs, or cloudflare.`);
   }
   if (!isReleaseChannel(options.channel)) {
     return fail('create', args, `Unknown release channel "${options.channel}". Use auto, latest, or beta.`);
+  }
+  let skillSelection: { skills: SvedocsSkillName[]; optionalSkills: SvedocsSkillName[] };
+  try {
+    skillSelection = resolveCreateSkillSelection(options.skills);
+  } catch (error) {
+    return fail('create', args, formatErrorMessage(error));
   }
   let releaseVersion: string;
   try {
@@ -132,7 +147,11 @@ export async function runCreateSvedocsCli(args: string[], runtime: CreateSvedocs
       await cp(destination, staging, { recursive: true, force: true, errorOnExist: false });
     }
     await cp(source.directory, staging, { recursive: true, force: Boolean(options.force), errorOnExist: false });
-    await installProjectSkills(staging);
+    await installSkills({
+      destinationRoot: staging,
+      skills: skillSelection.skills,
+      force: true
+    });
     await rewriteTemplatePackageJson(staging, target, packageManager, releaseVersion);
     let installMessage: string | undefined;
     if (options.install) {
@@ -148,6 +167,7 @@ export async function runCreateSvedocsCli(args: string[], runtime: CreateSvedocs
       template,
       templateSource: source.description,
       installed: Boolean(options.install),
+      optionalSkills: skillSelection.optionalSkills,
       ...(installMessage ? { installMessage } : {})
     }));
   } finally {
@@ -312,27 +332,8 @@ async function resolveBundledTemplateSource(template: string): Promise<ResolvedT
   throw new Error(`Template "${template}" was not found. Checked: ${candidates.join(', ')}`);
 }
 
-async function installProjectSkills(destination: string): Promise<void> {
-  const source = await resolveBundledSkillsSource();
-  const target = path.join(destination, '.agents', 'skills');
-  await mkdir(target, { recursive: true });
-  await cp(source, target, { recursive: true, force: true, errorOnExist: false });
-}
-
-async function resolveBundledSkillsSource(): Promise<string> {
-  const candidates = [
-    new URL('./skills', import.meta.url),
-    new URL('../../../../skills', import.meta.url)
-  ].map((url) => fileURLToPath(url));
-  for (const candidate of candidates) {
-    try {
-      await access(candidate);
-      return candidate;
-    } catch {
-      // Source runs use the repository copy; built packages carry dist/skills.
-    }
-  }
-  throw new Error(`Bundled Agent Skills were not found. Checked: ${candidates.join(', ')}`);
+function collectOption(value: string, previous: string[]): string[] {
+  return [...previous, value];
 }
 
 function readTemplateSourceMode(env: NodeJS.ProcessEnv): TemplateSourceMode {
@@ -420,6 +421,7 @@ function renderCreateSuccess(input: {
   template: string;
   templateSource: string;
   installed: boolean;
+  optionalSkills: SvedocsSkillName[];
   installMessage?: string;
 }): string {
   const relativeDestination = path.relative(process.cwd(), input.destination) || '.';
@@ -428,10 +430,14 @@ function renderCreateSuccess(input: {
   const devCommand = createRunCommand(input.packageManager.name, 'dev');
   const buildCommand = createRunCommand(input.packageManager.name, 'build');
   const ssgCommand = createRunCommand(input.packageManager.name, 'build:ssg');
+  const optionalSkillsNote = input.optionalSkills.length > 0
+    ? `Optional skills installed: ${input.optionalSkills.join(', ')}.`
+    : `Optional skills available: ${getOptionalSkillNames().join(', ')} (add with \`svedocs skills add optional\`).`;
   return [
     `Created ${input.template} svedocs project at ${input.destination}`,
     `Template source: ${input.templateSource}.`,
     'Agent Skills: .agents/skills.',
+    optionalSkillsNote,
     `Package manager: ${describePackageManagerSource(input.packageManager)}.`,
     ...(input.installMessage ? [input.installMessage] : []),
     '',

@@ -5,10 +5,12 @@ import { runDeployCommand } from './commands/deploy.js';
 import { runOgCommand } from './commands/og.js';
 import { runIndexCommand } from './commands/search-index.js';
 import { runIndexNowCommand } from './commands/indexnow.js';
+import { runSkillsCommand } from './commands/skills.js';
 import { runUpgradeCommand } from './commands/upgrade.js';
 import { fail, ok, type CliResult } from './result.js';
 
 export { runCreateSvedocsCli, renderCreateSvedocsHelp, type CreateSvedocsRuntime } from './commands/create.js';
+export { renderSkillsHelp } from './commands/skills.js';
 export { renderUpgradeHelp } from './commands/upgrade.js';
 export type { CliResult } from './result.js';
 
@@ -28,6 +30,7 @@ export function renderSvedocsHelp(): string {
     '  indexnow            Notify search engines of deployed pages',
     '  og                  Generate Open Graph assets',
     '  deploy              Set up and deploy to a provider',
+    '  skills              List, add, or remove svedocs Agent Skills',
     '',
     'Global options:',
     '  --config <path>      Use a specific svedocs config file',
@@ -61,6 +64,7 @@ export async function runSvedocsCli(args: string[]): Promise<CliResult> {
   if (command === 'indexnow') return runIndexNowCommand(commandArgs);
   if (command === 'og') return runOgCommand(commandArgs);
   if (command === 'deploy') return runDeployCommand(commandArgs);
+  if (command === 'skills') return runSkillsCommand(commandArgs);
   return fail(command, args, `Unknown command "${command}".\n\n${renderSvedocsHelp()}`);
 }
 

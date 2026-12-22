@@ -451,7 +451,7 @@ describe('svedocs-cli Batch 0 shell', () => {
     }
   });
 
-  it('resolves templates from the bundled dist CLI layout', async () => {
+  it('resolves templates and optional skills from the bundled dist CLI layout', async () => {
     const tmp = await mkdtemp(path.join(tmpdir(), 'svedocs-bundled-create-'));
     try {
       await runCommand('pnpm', ['--filter', 'svedocs-cli', 'build'], repoRoot());
@@ -464,6 +464,18 @@ describe('svedocs-cli Batch 0 shell', () => {
 
       expect(packageJson).toContain('"name": "app"');
       await expectProjectSkills(path.join(tmp, 'app'));
+
+      const svedocsBin = fileURLToPath(new URL('../dist/svedocs.js', import.meta.url));
+      await runCommand('node', [svedocsBin, 'skills', 'add', 'optional'], path.join(tmp, 'app'));
+      expect((await readdir(path.join(tmp, 'app', '.agents', 'skills'))).sort()).toEqual([
+        ...projectSkillNames,
+        'sync-svedocs',
+        'write-svedocs'
+      ].sort());
+      expect(await readFile(path.join(tmp, 'app', '.agents', 'skills', 'sync-svedocs', 'references', 'change-mapping.md'), 'utf8'))
+        .toContain('Impact matrix');
+      expect(await readFile(path.join(tmp, 'app', '.agents', 'skills', 'write-svedocs', 'references', 'humanizer-zh.md'), 'utf8'))
+        .toContain('Humanizer');
     } finally {
       await rm(tmp, { recursive: true, force: true });
     }
