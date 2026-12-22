@@ -128,7 +128,10 @@ jobs:
 
             if npm view "${name}@${version}" version >/dev/null 2>&1; then
               echo "Skipping ${name}@${version}; it is already published."
-              npm dist-tag add "${name}@${version}" "$NPM_TAG"
+              current_tag="$(npm view "${name}" "dist-tags.${NPM_TAG}" 2>/dev/null || true)"
+              if [ "$current_tag" != "$version" ]; then
+                npm dist-tag add "${name}@${version}" "$NPM_TAG"
+              fi
               return
             fi
 
@@ -227,15 +230,15 @@ jobs:
         run: |
           set -euo pipefail
           TARBALL_URL="https://registry.npmjs.org/svedocs-cli/-/svedocs-cli-${VERSION}.tgz"
-          for attempt in 1 2 3 4 5; do
-            if curl -fsSL "$TARBALL_URL" -o svedocs-cli-registry.tgz; then
+          for attempt in $(seq 1 24); do
+            if curl -fsSL "${TARBALL_URL}?attempt=${attempt}&t=$(date +%s)" -o svedocs-cli-registry.tgz; then
               break
             fi
-            if [ "$attempt" -eq 5 ]; then
-              echo "::error::Failed to download ${TARBALL_URL} after 5 attempts."
+            if [ "$attempt" -eq 24 ]; then
+              echo "::error::Failed to download ${TARBALL_URL} after 24 attempts."
               exit 1
             fi
-            sleep 5
+            sleep 10
           done
           TARBALL_SHA="$(sha256sum svedocs-cli-registry.tgz | awk '{print $1}')"
           mkdir -p Formula
